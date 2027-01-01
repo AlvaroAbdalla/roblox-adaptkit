@@ -1,0 +1,7 @@
+build/
+*.rbxl.lock
+*.rbxlx.lock
+roblox.yml
+roblox.toml
+sourcemap.json
+Packages/
