@@ -50,6 +50,15 @@ function env.random(): any
 	return Random.new()
 end
 
+function env.randomNumber(min: number?, max: number?): number
+	local rng = env.random()
+	if min ~= nil and max ~= nil then
+		return rng:NextNumber(min, max)
+	end
+	return rng:NextNumber()
+end
+
+
 function env.create(className: string, name: string, parent: any): any
 	local instance = Instance.new(className)
 	instance.Name = name
