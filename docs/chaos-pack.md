@@ -46,7 +46,14 @@ All options may be left out:
 
 `chaos:run("CoinRain")` runs one event and waits until it is over. It returns `false` and a reason if it could not, for example because another event is running. `chaos:stop()` ends everything. `chaos:names()` and `chaos:describe(name)` help you build a menu.
 
-Events that change walking and jumping do it through the `Humanoid`, so they need Roblox's classic character movement.
+`chaos:now()` returns the title, the hint and the seconds left of the event that is running, or nothing.
+
+What to know before you put it in a real game:
+
+- **Indoor maps.** `RisingLava` needs about 20 studs of room above the ground, and ends at once if there is none. `Abduction` lifts players through the air, but not through a roof.
+- **Walking and jumping.** Events change these through the `Humanoid`, so they need Roblox's classic character movement. If a script on your server multiplies `WalkSpeed`, for example to sprint, set fixed speeds there instead, or leave out `SpeedRush`. Otherwise someone who sprints while it ends stays too fast.
+- **Tools.** Players vote with a click, a tap, the D-pad or the keys 1, 2 and 3. Roblox uses those keys for tools as well, so a vote by key also takes out the tool in that place.
+- **Points.** Your server decides who scored, but an exploiter can still move their own character onto a coin. Do not give rewards that are worth cheating for.
 
 ## Events
 
@@ -98,9 +105,9 @@ Change things until the round ends:
 
 | Call | What it does |
 |---|---|
-| `round:set(instance, property, value)` | Changes a property. To undo it sooner, set the old value again. |
+| `round:set(instance, property, value)` | Changes a property. To undo it sooner, set the old value again. If the game changes it during the round, the game's value stays. |
 | `round:add(instance, parent)` | Puts something in the world and returns it. Without `parent` it goes in the round's own folder. |
-| `round:resize(body, factor)` | Makes a player bigger (2 is double) or smaller. |
+| `round:resize(body, factor)` | Makes a player bigger (2 is double) or smaller. Puts away the tool they hold. |
 | `round:connect(signal, callback)` | Connects to any event. |
 | `round:onEnd(callback)` | Undoes anything the other calls do not cover. |
 
@@ -122,7 +129,7 @@ Choose when and where:
 | `round:every(seconds, callback)` | Calls back now, then again each time `seconds` have passed since the last call was done. |
 | `round:after(seconds, callback)` | Waits, then calls back if the round is still going. |
 | `round:spawn(callback)` | Runs something in its own thread, which stops with the round. It may wait and loop forever. |
-| `round:spot(distance)` | Returns a `Vector3` on the ground, at most `distance` studs (40 by default) from a random player. If there is no ground there, it is at the height of that player. |
+| `round:spot(distance, above)` | Returns a `Vector3` on the ground, at most `distance` studs (40 by default) from a random player. If there is no ground there, it is at the height of that player. With `above`, it is that many studs over the ground, or just under the ceiling if that is lower. |
 | `round:finish()` | Ends the round early, for example when somebody has won. |
 
 `round.random` is a [`Random`](https://create.roblox.com/docs/reference/engine/datatypes/Random), and `round.seconds` is how long the round lasts.

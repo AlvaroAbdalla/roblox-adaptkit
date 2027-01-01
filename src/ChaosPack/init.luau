@@ -36,7 +36,8 @@ local function routes(): any
 		told = { from = "server", args = { "string" } },
 		ended = { from = "server" },
 		voting = { from = "server", args = { "table", "number" } },
-		choose = { from = "client", args = { Routes.between(1, CHOICES) }, every = 0.2 },
+		choose = { from = "client", args = { Routes.between(1, CHOICES) } },
+		now = { from = "client", answers = true, every = 1 },
 	})
 end
 
@@ -116,6 +117,9 @@ function ChaosPack.new(options: Options?): any
 			chaos._ballot[player] = choice
 		end
 	end)
+	chaos._routes.now:handle(function()
+		return chaos:now()
+	end)
 	return chaos
 end
 
@@ -149,6 +153,16 @@ function Chaos.describe(self: any, name: string): (string, string)
 	return event.title, event.hint
 end
 
+-- Returns the title, the hint and the seconds left of the event that is running,
+-- or nothing.
+function Chaos.now(self: any): (string?, string?, number?)
+	if not self._round then
+		return nil, nil, nil
+	end
+	local event = self._events[self._last]
+	return event.title, event.hint, math.max(self._ends - env.clock(), 0)
+end
+
 -- Runs one event and waits until it is over. Returns whether it ran, and why not
 -- if it did not.
 function Chaos.run(self: any, name: string): (boolean, string?)
@@ -178,10 +192,18 @@ function Chaos.run(self: any, name: string): (boolean, string?)
 	})
 	self._round = round
 	self._last = name
+	self._ends = env.clock() + event.seconds
+	local caller: thread? = nil
 	-- Added first, so it runs last: the next event can start once all is undone.
 	round:onEnd(function()
 		self._round = nil
 		self._routes.ended:sendAll()
+		-- Deferred, so that the round is closed before the caller continues.
+		env.delay(0, function()
+			if caller and coroutine.status(caller) == "suspended" then
+				env.spawn(caller :: any)
+			end
+		end)
 	end)
 	self._routes.started:sendAll(event.title, event.hint, event.seconds)
 
@@ -198,16 +220,8 @@ function Chaos.run(self: any, name: string): (boolean, string?)
 		round:finish()
 	end)
 
-	if not round.ended then
-		local thread = coroutine.running()
-		round:onEnd(function()
-			-- Deferred, so that everything is undone before the caller continues.
-			env.delay(0, function()
-				if coroutine.status(thread) == "suspended" then
-					env.spawn(thread)
-				end
-			end)
-		end)
+	if self._round == round then
+		caller = coroutine.running()
 		coroutine.yield()
 	end
 
@@ -250,7 +264,10 @@ function Chaos._decide(self: any, names: { string }, seconds: number): string
 	self._ballot = ballot
 	self._routes.voting:sendAll(cards, seconds)
 	env.wait(seconds)
-	self._ballot = nil
+	-- After a stop and a start, there can be a newer one.
+	if self._ballot == ballot then
+		self._ballot = nil
+	end
 
 	local counts = table.create(#names, 0)
 	for _, choice in ballot do

@@ -271,6 +271,86 @@ return function(test, expect)
 		expect.equal(part.Touched:Count(), 0)
 	end)
 
+	test("touched ignores a touch from too far away", function()
+		local character = fakes.spawnCharacter(fakes.player)
+		local part = fakes.object({ Touched = fakes.signal() })
+		local hits = 0
+		play(
+			function(round)
+				round:touched(part, 0, function()
+					hits += 1
+				end)
+			end,
+			nil,
+			function()
+				fakes.near = false
+				part.Touched:Fire(character:FindFirstChild("HumanoidRootPart"))
+				expect.equal(hits, 0)
+			end
+		)
+	end)
+
+	test("tools are put away before a character changes size", function()
+		local humanoid = fakes.spawnCharacter(fakes.player):FindFirstChild("Humanoid")
+		play(function(round)
+			round:resize(round:living()[1], 2)
+		end)
+		-- Once at the normal size and once at the double size.
+		expect.list(humanoid.Unequipped, { 1, 2 })
+	end)
+
+	test("spot works before anyone is alive", function()
+		local spots = {}
+		play(function(round)
+			table.insert(spots, round:spot())
+		end)
+		expect.list(spots, { "spawn" })
+	end)
+
+	test("the next event can run right after one that is slow to undo", function()
+		addEvent("Slow", function(round)
+			round:onEnd(function()
+				env.wait(1)
+			end)
+		end)
+		addEvent("Next")
+		local chaos = ChaosPack.new()
+		local state = fakes.run(function()
+			chaos:run("Slow")
+			return chaos:run("Next")
+		end)
+		fakes.advance(40)
+		expect.list(state.results, { true })
+	end)
+
+	test("a loop that ends its own round stops with it", function()
+		fakes.spawnCharacter(fakes.player)
+		local ticks = 0
+		play(function(round)
+			while true do
+				ticks += 1
+				if ticks == 3 then
+					round:finish()
+				end
+				env.wait(1)
+			end
+		end)
+		fakes.advance(50)
+		expect.equal(ticks, 3)
+	end)
+
+	test("someone who joins during an event can see what is going on", function()
+		addEvent("Test")
+		local chaos = ChaosPack.new()
+		fakes.run(function()
+			chaos:run("Test")
+		end)
+		fakes.advance(4)
+		expect.list({ chaos:now() }, { "Test", "Have fun", 6 })
+		fakes.advance(7)
+		expect.list({ chaos:now() }, {})
+	end)
+
 	test("points and damage reach the game", function()
 		local humanoid = fakes.spawnCharacter(fakes.player):FindFirstChild("Humanoid")
 		local scored = {}
@@ -373,6 +453,30 @@ return function(test, expect)
 		vote(ben, 0 / 0)
 		expect.list(log, {})
 		fakes.advance(5)
+		expect.list(log, { "C" })
+	end)
+
+	test("a vote can be changed quickly, and survives a stop and a start", function(services)
+		local log = {}
+		for _, name in { "A", "B", "C", "D" } do
+			addEvent(name, function()
+				table.insert(log, name)
+			end)
+		end
+		local chaos = ChaosPack.new({ every = 5, vote = 10 })
+		local choose = services.ReplicatedStorage
+			:FindFirstChild("AdaptKitRoutes")
+			:FindFirstChild("ChaosPack")
+			:FindFirstChild("choose")
+		chaos:start()
+		fakes.advance(6)
+		-- The first vote would have run from 5 to 15, and this one from 11 to 21.
+		chaos:stop()
+		chaos:start()
+		fakes.advance(10)
+		choose:FireServer(1)
+		choose:FireServer(3)
+		fakes.advance(6)
 		expect.list(log, { "C" })
 	end)
 

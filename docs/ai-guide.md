@@ -79,6 +79,7 @@ ChaosPack.new({ every: number?, vote: number?, only: { string }?, without: { str
 chaos:start()
 chaos:stop()
 chaos:run(name: string) -> (ok: boolean, reason: string?) -- yields until it is over
+chaos:now() -> (title: string?, hint: string?, secondsLeft: number?) -- nothing if no event is running
 chaos:names() -> { string }
 chaos:describe(name: string) -> (title: string, hint: string)
 ```

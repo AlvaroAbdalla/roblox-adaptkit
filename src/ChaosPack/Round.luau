@@ -36,6 +36,7 @@ function Round.new(name: string, settings: Settings): any
 		_onPoints = settings.onPoints,
 		_onTell = settings.onTell,
 		_undo = {},
+		_busy = {},
 		_changes = {},
 		_lastSpot = nil,
 	}, Round)
@@ -57,9 +58,11 @@ function Round.spawn(self: any, callback: (...any) -> (), ...: any)
 	end
 	local thread = env.spawn(callback, ...)
 	self:onEnd(function()
-		-- A thread that ends the round itself is not suspended, and runs on.
 		if coroutine.status(thread) == "suspended" then
 			env.cancel(thread)
+		else
+			-- It is ending the round itself, so it is stopped when that is done.
+			table.insert(self._busy, thread)
 		end
 	end)
 end
@@ -128,10 +131,16 @@ function Round.resize(self: any, body: Body, factor: number)
 	end
 	local character: any = body.character
 	local before = character:GetScale()
-	character:ScaleTo(before * factor)
+	-- Scaling changes a tool in hand, but not one in the backpack. Someone who
+	-- switches tools in between would be left with a huge or a tiny one.
+	local function scaleTo(scale: number)
+		body.humanoid:UnequipTools()
+		character:ScaleTo(scale)
+	end
+	scaleTo(before * factor)
 	self:onEnd(function()
 		if character.Parent then
-			character:ScaleTo(before)
+			scaleTo(before)
 		end
 	end)
 end
@@ -210,6 +219,9 @@ function Round.touched(self: any, part: any, seconds: number, callback: (body: B
 	self:connect(part.Touched, function(hit)
 		for _, body in self:living() do
 			if hit:IsDescendantOf(body.character) then
+				if not env.isNear(body.root, part) then
+					return
+				end
 				local now = env.clock()
 				if not last[body.player] or now - last[body.player] >= seconds then
 					last[body.player] = now
@@ -221,8 +233,9 @@ function Round.touched(self: any, part: any, seconds: number, callback: (body: B
 	end)
 end
 
--- Returns a place on the ground within `distance` studs of a random player.
-function Round.spot(self: any, distance: number?): Vector3
+-- Returns a place on the ground within `distance` studs of a random player, or
+-- `above` studs over it. Under a low ceiling, it is less.
+function Round.spot(self: any, distance: number?, above: number?): Vector3
 	local living = self:living()
 	local ignore: { any } = { self.folder }
 	for _, body in living do
@@ -232,8 +245,8 @@ function Round.spot(self: any, distance: number?): Vector3
 		self._lastSpot = living[self.random:NextInteger(1, #living)].root.Position
 	end
 	-- With nobody alive, things keep happening where the last player was.
-	local center = self._lastSpot or env.service("Workspace").CurrentCamera.CFrame.Position
-	return env.groundNear(center, distance or 40, self.random, ignore)
+	local center = self._lastSpot or env.spawnPoint()
+	return env.groundNear(center, distance or 40, self.random, ignore, above or 0)
 end
 
 -- Hurts someone, as much as the game allows. A ForceField protects them.
@@ -252,8 +265,9 @@ end
 
 -- Replaces the hint on the banner, for one player or for everyone.
 function Round.tell(self: any, text: string, body: Body?)
-	if not self.ended and self._onTell then
-		self._onTell(text, body and body.player)
+	local onTell: any = self._onTell
+	if not self.ended and onTell then
+		onTell(text, if body then body.player else nil)
 	end
 end
 
@@ -271,6 +285,13 @@ function Round.finish(self: any)
 		end
 	end
 	self.folder:Destroy()
+	for _, thread in self._busy do
+		env.delay(0, function()
+			if coroutine.status(thread) == "suspended" then
+				env.cancel(thread)
+			end
+		end)
+	end
 	table.clear(self._undo)
 	table.clear(self._changes)
 end

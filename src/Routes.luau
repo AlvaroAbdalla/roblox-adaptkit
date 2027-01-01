@@ -42,6 +42,18 @@ local PATIENCE = 10
 
 local Routes = {}
 
+-- Returns whether a number, or a part of a vector, is infinite or not a number.
+-- Exploiters send these because they pass comparisons the wrong way.
+local function isBroken(value: any): boolean
+	local kind = env.typeof(value)
+	local amount = if kind == "CFrame" then value.Position else value
+	if kind == "number" or kind == "Vector2" or type(amount) == "vector" then
+		-- Infinity minus infinity is not a number either.
+		return amount - amount ~= amount - amount
+	end
+	return value ~= value
+end
+
 -- Returns what is wrong with the arguments, or nil if they are fine.
 local function findProblem(checks: { Check }, ...: any): string?
 	local count = select("#", ...)
@@ -51,9 +63,7 @@ local function findProblem(checks: { Check }, ...: any): string?
 
 	for index, check in checks do
 		local value = if index <= count then (select(index, ...)) else nil
-		-- Exploiters can send numbers that are not numbers, which pass every
-		-- comparison the wrong way. This catches them in vectors too.
-		if value ~= value or value == math.huge or value == -math.huge then
+		if isBroken(value) then
 			return `argument {index} is not a usable number`
 		elseif type(check) == "function" then
 			local ok, fine = pcall(check, value)
@@ -204,10 +214,9 @@ function Route.ask(self: any, ...: any): (boolean, ...any)
 	end
 	self:_check(...)
 
-	local remote = self:_remote()
 	local arguments: any = table.pack(...)
 	local results: any = table.pack(Calls.timeout(PATIENCE, function()
-		return remote:InvokeServer(table.unpack(arguments, 1, arguments.n))
+		return self:_remote():InvokeServer(table.unpack(arguments, 1, arguments.n))
 	end))
 	if not results[1] then
 		return false, results[2]
