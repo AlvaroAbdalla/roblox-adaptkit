@@ -153,5 +153,6 @@ end, { attempts = 4 })
 - `Calls.retry(callback, options)` tries again with growing waits and returns the same as `pcall`. Only retry work that is safe to repeat: a call that failed may still have taken effect, so never use it to add currency or grant a purchase. Options are `attempts` (3), `delay` (1), `backoff` (2), `maxDelay` (30) and `shouldRetry`.
 - `Calls.timeout(seconds, callback)` stops waiting after a while. It returns the same as `pcall`, with the error `"timed out"` if it took too long. The work itself is not stopped.
 - `Calls.throttle(seconds, callback)` runs at most once per period and drops the rest. The function it gives you returns whether the call went through.
+- `Calls.throttlePer(seconds, callback)` runs at most once per period for each key, which is the first argument of the call, such as a player. A key is forgotten once its time has passed, so players who leave do not stay in memory. The function it gives you returns whether the call went through.
 - `Calls.debounce(seconds, callback)` runs once calls have stopped. It also returns a function that cancels.
 - `Calls.fallback(first, second, ...)` returns a function that tries each one until one works. If none do, it throws the last error.

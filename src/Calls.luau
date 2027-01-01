@@ -120,6 +120,41 @@ function Calls.throttle<A...>(
 	return call :: any
 end
 
+-- Returns a function that runs `callback` at most once every `seconds` for
+-- each key, which is the first argument of the call, and drops the calls in
+-- between. It returns whether the call went through.
+--
+-- A key is forgotten once its time has passed, so players who leave do not
+-- stay in memory. The table is not weak, because Luau may drop an entry while
+-- the player is still in the game.
+function Calls.throttlePer<K, A...>(
+	seconds: number,
+	callback: (K, A...) -> ()
+): ((K, A...) -> boolean) & ((K, A...) -> ())
+	local last: { [K]: number } = {}
+
+	local function call(key: K, ...: A...): boolean
+		local now = env.clock()
+
+		-- Drop the keys whose time has passed, including this one.
+		for otherKey, otherTime in last do
+			if now - otherTime >= seconds then
+				last[otherKey] = nil
+			end
+		end
+
+		if last[key] ~= nil then
+			return false
+		end
+
+		last[key] = now
+		callback(key, ...)
+		return true
+	end
+
+	return call :: any
+end
+
 -- Returns a function that runs `callback` once calls have stopped for
 -- `seconds`, with the arguments of the last call. Also returns a function that
 -- cancels a run that is still waiting.
