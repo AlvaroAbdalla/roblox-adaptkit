@@ -12,6 +12,9 @@ export type RetryOptions = {
 	backoff: number?,
 	-- The longest wait, in seconds. Default 30.
 	maxDelay: number?,
+	-- Spreads waits by up to this fraction (0 to 1). Default 0.
+	jitter: number?,
+
 	-- Return false to give up at once, for errors that will not go away.
 	shouldRetry: ((err: any, attempt: number) -> ...boolean?)?,
 }
@@ -29,6 +32,10 @@ function Calls.retry(callback: () -> ...any, options: RetryOptions?): (boolean, 
 	local backoff = settings.backoff or 2
 	local maxDelay = settings.maxDelay or 30
 	local delay = settings.delay or 1
+	local jitter = settings.jitter or 0
+	if jitter < 0 or jitter > 1 then
+		error("Calls.retry jitter must be between 0 and 1", 2)
+	end
 
 	if attempts < 1 then
 		error("Calls.retry needs at least one attempt", 2)
@@ -47,7 +54,14 @@ function Calls.retry(callback: () -> ...any, options: RetryOptions?): (boolean, 
 			return false, results[2]
 		end
 
-		env.wait(math.min(delay, maxDelay))
+		
+		local waitTime = delay
+		if jitter > 0 then
+			local factor = env.randomNumber(1 - jitter, 1 + jitter)
+			waitTime = delay * factor
+		end
+		env.wait(math.min(waitTime, maxDelay))
+
 		delay *= backoff
 		attempt += 1
 	end
