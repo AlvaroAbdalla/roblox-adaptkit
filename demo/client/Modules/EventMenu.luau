@@ -8,18 +8,26 @@ local DemoRoutes = require(ReplicatedStorage:WaitForChild("DemoRoutes"))
 
 local EventMenu = { after = { "Banner" } }
 
+local INK = Color3.fromRGB(17, 18, 20)
+local PAPER = Color3.fromRGB(246, 247, 248)
+local EDGE = Color3.fromRGB(222, 225, 229)
+local HEADING = Font.new("rbxasset://fonts/families/BuilderExtended.json", Enum.FontWeight.Bold)
+local TEXT = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Medium)
+
 local function button(text, order, parent)
 	local new = Instance.new("TextButton")
-	new.BackgroundColor3 = Color3.fromRGB(58, 46, 110)
-	new.Font = Enum.Font.FredokaOne
+	new.BackgroundColor3 = PAPER
+	new.BorderSizePixel = 0
+	new.FontFace = TEXT
 	new.LayoutOrder = order
-	new.Size = UDim2.new(1, 0, 0, 36)
+	new.Size = UDim2.new(1, 0, 0, 34)
 	new.Text = text
-	new.TextColor3 = Color3.new(1, 1, 1)
+	new.TextColor3 = INK
 	new.TextSize = 18
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = new
+	new.TextXAlignment = Enum.TextXAlignment.Left
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 14)
+	padding.Parent = new
 	new.Parent = parent
 	return new
 end
@@ -36,29 +44,29 @@ function EventMenu.start()
 	gui.ResetOnSpawn = false
 
 	local panel = Instance.new("Frame")
-	panel.AnchorPoint = Vector2.new(0, 0.5)
 	panel.BackgroundTransparency = 1
-	panel.Position = UDim2.new(0, 12, 0.5, 0)
-	panel.Size = UDim2.fromOffset(180, 440)
 	panel.Parent = gui
 	local scale = Instance.new("UIScale")
 	scale.Parent = panel
 	AdaptKit.Screen.bindScale(scale, { min = 0.5, max = 1.4 })
 
 	local toggle = button("Events", 0, panel)
-	toggle.BackgroundColor3 = Color3.fromRGB(255, 92, 138)
+	toggle.BackgroundColor3 = INK
+	toggle.FontFace = HEADING
+	toggle.Size = UDim2.new(1, 0, 0, 40)
+	toggle.TextColor3 = PAPER
 
 	local list = Instance.new("ScrollingFrame")
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	list.BackgroundTransparency = 1
+	list.BackgroundColor3 = EDGE
 	list.BorderSizePixel = 0
 	list.CanvasSize = UDim2.new()
-	list.Position = UDim2.fromOffset(0, 44)
-	list.ScrollBarThickness = 4
-	list.Size = UDim2.new(1, 0, 1, -44)
+	list.Position = UDim2.fromOffset(0, 40)
+	list.ScrollBarThickness = 0
+	list.Size = UDim2.new(1, 0, 1, -40)
 	list.Parent = panel
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 6)
+	layout.Padding = UDim.new(0, 1)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 
@@ -83,9 +91,13 @@ function EventMenu.start()
 		end)
 	end)
 
-	-- There is no room for an open list next to the controls of a phone.
+	-- A phone has no room for an open list, or for a button under the votes.
 	AdaptKit.Screen.observe(function(size)
-		list.Visible = size ~= "small"
+		local small = size == "small"
+		list.Visible = not small
+		panel.AnchorPoint = Vector2.new(0, if small then 0 else 0.5)
+		panel.Position = UDim2.new(0, 12, if small then 0.46 else 0.5, 0)
+		panel.Size = UDim2.fromOffset(190, if small then 320 else 39 + 35 * #events)
 	end)
 	toggle.Activated:Connect(function()
 		list.Visible = not list.Visible

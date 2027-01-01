@@ -2,7 +2,7 @@
 
 Surprise events for any Roblox game. Coins rain, lava rises, everyone shrinks. When an event is over, the Chaos Pack puts everything it changed back.
 
-| ![Players vote between Low gravity, Beach balls and Golden zone](images/vote.jpg) | ![Burning rocks fall on red circles](images/meteor-shower.jpg) | ![Lava covers the map, with platforms to climb](images/rising-lava.jpg) |
+| ![Players vote between Lights out, Super jump and Beach balls](images/vote.jpg) | ![Burning rocks fall on red circles](images/meteor-shower.jpg) | ![Lava covers the map, with platforms to climb](images/rising-lava.jpg) |
 |---|---|---|
 | Players vote | Meteor shower | Rising lava |
 
