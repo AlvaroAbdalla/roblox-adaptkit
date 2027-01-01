@@ -13,7 +13,7 @@ export type RetryOptions = {
 	-- The longest wait, in seconds. Default 30.
 	maxDelay: number?,
 	-- Return false to give up at once, for errors that will not go away.
-	shouldRetry: ((err: any, attempt: number) -> boolean)?,
+	shouldRetry: ((err: any, attempt: number) -> ...boolean?)?,
 }
 
 local Calls = {}
@@ -41,7 +41,8 @@ function Calls.retry(callback: () -> ...any, options: RetryOptions?): (boolean, 
 			return table.unpack(results, 1, results.n)
 		end
 
-		local giveUp = settings.shouldRetry and not settings.shouldRetry(results[2], attempt)
+		local shouldRetry = settings.shouldRetry
+		local giveUp = shouldRetry and shouldRetry(results[2], attempt) == false
 		if attempt >= attempts or giveUp then
 			return false, results[2]
 		end
@@ -63,6 +64,13 @@ function Calls.timeout(seconds: number, callback: () -> ...any): (boolean, ...an
 	local waiting = false
 	local timer: any = nil
 
+	local function resume()
+		-- The caller may have been cancelled while it waited.
+		if coroutine.status(caller) == "suspended" then
+			env.spawn(caller)
+		end
+	end
+
 	env.spawn(function()
 		local returned = table.pack(pcall(callback))
 		if results then
@@ -71,7 +79,7 @@ function Calls.timeout(seconds: number, callback: () -> ...any): (boolean, ...an
 		results = returned
 		if waiting then
 			env.cancel(timer)
-			env.spawn(caller)
+			resume()
 		end
 	end)
 
@@ -79,7 +87,7 @@ function Calls.timeout(seconds: number, callback: () -> ...any): (boolean, ...an
 		timer = env.delay(seconds, function()
 			if not results then
 				results = table.pack(false, "timed out")
-				env.spawn(caller)
+				resume()
 			end
 		end)
 		waiting = true
@@ -91,10 +99,15 @@ end
 
 -- Returns a function that runs `callback` at most once every `seconds` and
 -- drops the calls in between. It returns whether the call went through.
-function Calls.throttle<A...>(seconds: number, callback: (A...) -> ()): (A...) -> boolean
+--
+-- The second half of the return type lets it be passed straight to `Connect`.
+function Calls.throttle<A...>(
+	seconds: number,
+	callback: (A...) -> ()
+): ((A...) -> boolean) & ((A...) -> ())
 	local last = -math.huge
 
-	return function(...: A...): boolean
+	local function call(...: A...): boolean
 		local now = env.clock()
 		if now - last < seconds then
 			return false
@@ -103,6 +116,8 @@ function Calls.throttle<A...>(seconds: number, callback: (A...) -> ()): (A...) -
 		callback(...)
 		return true
 	end
+
+	return call :: any
 end
 
 -- Returns a function that runs `callback` once calls have stopped for

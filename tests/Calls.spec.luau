@@ -69,6 +69,18 @@ return function(test, expect)
 		expect.equal(count, 1)
 	end)
 
+	test("retry keeps going when shouldRetry returns nothing", function()
+		local count = 0
+		fakes.run(function()
+			Calls.retry(function()
+				count += 1
+				error("down")
+			end, { shouldRetry = function() end })
+		end)
+		fakes.advance(60)
+		expect.equal(count, 3)
+	end)
+
 	test("retry rejects zero attempts", function()
 		expect.throws(function()
 			Calls.retry(print, { attempts = 0 })
@@ -115,6 +127,21 @@ return function(test, expect)
 		fakes.advance(20)
 		expect.equal(returns, 1)
 		expect.list(result, { false, "timed out", 1 })
+	end)
+
+	test("timeout leaves a caller that was cancelled alone", function()
+		local env = require("../src/internal/env")
+		for _, seconds in { 1, 5 } do
+			local caller
+			fakes.run(function()
+				caller = coroutine.running()
+				Calls.timeout(seconds, function()
+					env.wait(2)
+				end)
+			end)
+			coroutine.close(caller)
+			fakes.advance(10)
+		end
 	end)
 
 	test("timeout reports errors", function()

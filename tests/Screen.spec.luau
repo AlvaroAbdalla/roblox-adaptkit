@@ -35,6 +35,22 @@ return function(test, expect)
 		end, "must not be larger")
 	end)
 
+	test("scaleFor moves a default limit that the other one passes", function()
+		expect.equal(Screen.scaleFor({ X = 1920, Y = 1080 }, { max = 0.4 }), 0.4)
+		expect.equal(Screen.scaleFor({ X = 1920, Y = 1080 }, { min = 3 }), 3)
+	end)
+
+	test("bindScale rejects bad options before connecting anything", function(services)
+		local camera = services.Workspace.CurrentCamera
+		for _, current in { camera, false } do
+			services.Workspace.CurrentCamera = current or nil
+			expect.throws(function()
+				Screen.bindScale(fakes.object({ Scale = 1 }), { min = 2, max = 1 })
+			end, "must not be larger")
+		end
+		expect.equal(camera:GetPropertyChangedSignal("ViewportSize"):Count(), 0)
+	end)
+
 	test("bindScale follows resizing and a replaced camera", function(services)
 		local uiScale = fakes.object({ Scale = 1 })
 		local oldCamera = services.Workspace.CurrentCamera

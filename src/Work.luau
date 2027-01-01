@@ -19,12 +19,13 @@ local Work = {}
 -- Calls `callback` for every item, waiting for the next frame each time it has
 -- used `budget` seconds (0.002 by default). Yields until all items are done.
 -- Return false from `callback` to stop early. Returns how many items ran.
-function Work.spread<T>(items: { T }, callback: (T, number) -> boolean?, budget: number?): number
+-- It works on a copy of the list, so the list can change while it waits.
+function Work.spread<T>(items: { T }, callback: (T, number) -> ...boolean?, budget: number?): number
 	local limit = budget or DEFAULT_BUDGET
 	local started = env.clock()
 	local done = 0
 
-	for index, item in items do
+	for index, item in table.clone(items) do
 		if env.clock() - started >= limit then
 			env.wait()
 			started = env.clock()

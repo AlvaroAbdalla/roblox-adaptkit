@@ -10,7 +10,8 @@ export type Options<T> = {
 	start: number?,
 	-- Go down a level when frames per second stay below this. Default 40.
 	lowerBelow: number?,
-	-- Go up a level when frames per second stay at or above this. Default 55.
+	-- Go up a level when frames per second average this or more, without
+	-- stutter below `lowerBelow`. Default 55.
 	raiseAbove: number?,
 	-- Seconds of slow frames before going down. Default 2.
 	lowerAfter: number?,
@@ -23,9 +24,9 @@ export type Options<T> = {
 local IGNORED_FRAME = 0.5
 -- Frames are judged in groups this many seconds long.
 local WINDOW = 1
--- The share of frames in a group that must be at least as fast as its score.
+-- Stutter is judged on the slowest tenth of the frames in a group.
 local PERCENTILE = 0.9
--- Going up waits twice as long after each time it turned out to be too much.
+-- Going up waits twice as long each time the last rise was quickly undone.
 local MAX_PATIENCE = 8
 
 local Quality = {}
@@ -64,7 +65,8 @@ function Quality.new<T>(options: Options<T>): Quality<T>
 		_lowerAfter = options.lowerAfter or 2,
 		_raiseAfter = options.raiseAfter or 10,
 		_patience = 1,
-		_justRaised = false,
+		-- Seconds left in which going down means the last rise was too much.
+		_trial = 0,
 		_frames = {},
 		_elapsed = 0,
 		_slowFor = 0,
@@ -97,8 +99,15 @@ function Quality.set(self: any, index: number)
 		return
 	end
 	self._index = index
-	for _, callback in table.clone(self._observers) do
-		env.spawn(callback, self._levels[index], index)
+	for _, observer in table.clone(self._observers) do
+		-- An observer may have set another level, which has then been announced.
+		if self._index ~= index then
+			break
+		end
+		-- An observer may also have stopped one that comes after it.
+		if table.find(self._observers, observer) then
+			env.spawn(observer, self._levels[index], index)
+		end
 	end
 end
 
@@ -110,7 +119,7 @@ function Quality.observe(self: any, callback: any): () -> ()
 		callback(...)
 	end
 	table.insert(self._observers, observer)
-	callback(self:get())
+	env.spawn(callback, self:get())
 
 	return function()
 		local position = table.find(self._observers, observer)
@@ -134,27 +143,32 @@ function Quality.step(self: any, deltaTime: number)
 
 	local frames = self._frames
 	table.sort(frames)
-	local framesPerSecond = 1 / frames[math.ceil(#frames * PERCENTILE)]
 	local elapsed = self._elapsed
+	local average = #frames / elapsed
+	local slowest = 1 / frames[math.ceil(#frames * PERCENTILE)]
 	table.clear(frames)
 	self._elapsed = 0
 
-	self._slowFor = if framesPerSecond < self._lowerBelow then self._slowFor + elapsed else 0
-	self._fastFor = if framesPerSecond >= self._raiseAbove then self._fastFor + elapsed else 0
+	-- Going up uses the average, because the slowest frames on a screen that
+	-- stops at 60 rarely reach 55 even when everything is fine.
+	local slow = slowest < self._lowerBelow
+	local fast = not slow and average >= self._raiseAbove
+	self._slowFor = if slow then self._slowFor + elapsed else 0
+	self._fastFor = if fast then self._fastFor + elapsed else 0
+	self._trial = math.max(0, self._trial - elapsed)
 
-	if self._slowFor >= self._lowerAfter and self._index > 1 then
-		if self._justRaised then
+	if slow and self._slowFor >= self._lowerAfter and self._index > 1 then
+		if self._trial > 0 then
 			self._patience = math.min(self._patience * 2, MAX_PATIENCE)
 		end
-		self._justRaised = false
+		self._trial = 0
 		self:set(self._index - 1)
-	elseif self._fastFor >= self._raiseAfter * self._patience then
+	elseif fast and self._fastFor >= self._raiseAfter * self._patience then
 		if self._index < #self._levels then
-			self._justRaised = true
+			self._trial = self._raiseAfter + self._lowerAfter
 			self:set(self._index + 1)
 		else
 			-- The best level held up, so forget earlier failures.
-			self._justRaised = false
 			self._patience = 1
 		end
 	end
@@ -163,6 +177,11 @@ end
 -- Starts measuring frames. Client only.
 function Quality.start(self: any)
 	if not self._connection then
+		-- Frames from before a stop say nothing about now.
+		self._slowFor = 0
+		self._fastFor = 0
+		self._elapsed = 0
+		table.clear(self._frames)
 		self._connection = env.service("RunService").PreRender:Connect(function(deltaTime)
 			self:step(deltaTime)
 		end)

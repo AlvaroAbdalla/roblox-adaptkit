@@ -1,4 +1,7 @@
 --!strict
+
+local env = require("./env")
+
 -- Calls `callback` with the current value, then again each time it changes.
 -- Returns a function that stops watching.
 
@@ -14,7 +17,9 @@ local function watch<T>(instance: any, property: string, read: () -> T, callback
 		end
 	end)
 
-	callback(last)
+	-- Spawned, so that an error or a wait in the callback cannot keep the caller
+	-- from getting its stop function.
+	env.spawn(callback, last)
 
 	return function()
 		if active then

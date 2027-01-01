@@ -3,7 +3,7 @@
 
 local env = require("../src/internal/env")
 
-local fakes = {}
+local fakes = { errors = {} }
 
 local now = 0
 local timers = {}
@@ -80,7 +80,20 @@ function fakes.reset()
 	env.clock = function()
 		return now
 	end
-	env.spawn = resume
+	fakes.errors = {}
+	-- Like task.spawn, an error is reported but does not reach the caller. Errors
+	-- in a resumed thread are passed on, because that thread is the test itself.
+	env.spawn = function(work, ...)
+		if type(work) == "thread" then
+			return resume(work, ...)
+		end
+		local thread = coroutine.create(work)
+		local ok, err = coroutine.resume(thread, ...)
+		if not ok then
+			table.insert(fakes.errors, err)
+		end
+		return thread
+	end
 	env.delay = function(seconds, callback)
 		local timer = { at = now + seconds, run = callback }
 		table.insert(timers, timer)

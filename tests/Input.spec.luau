@@ -35,6 +35,24 @@ return function(test, expect)
 		end, '"keyboard" or "default"')
 	end)
 
+	test("observe returns its stop function even if the callback fails or waits", function(services)
+		local env = require("../src/internal/env")
+		local input = services.UserInputService
+		local stopFailing = Input.observe(function()
+			error("broken callback")
+		end)
+		local stopWaiting
+		fakes.run(function()
+			stopWaiting = Input.observe(function()
+				env.wait(5)
+			end)
+		end)
+		expect.equal(#fakes.errors, 1)
+		stopFailing()
+		stopWaiting()
+		expect.equal(input:GetPropertyChangedSignal("PreferredInput"):Count(), 0)
+	end)
+
 	test("observe reports now, then only real changes, until stopped", function(services)
 		local input = services.UserInputService
 		local seen = {}

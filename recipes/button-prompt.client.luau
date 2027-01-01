@@ -1,6 +1,7 @@
--- Shows a prompt that matches the player's controls, screen and comfort
--- settings. Put AdaptKit in ReplicatedStorage and this LocalScript in
--- StarterPlayerScripts, then switch devices in Studio's device simulator.
+-- Recipe: Show a prompt that matches the player's controls
+-- Use when: a button, door or item needs "Press E", "Press X" or "Tap"
+-- Put in: StarterPlayerScripts, as a LocalScript
+-- Tried on: Studio, as a PC and a simulated iPhone
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

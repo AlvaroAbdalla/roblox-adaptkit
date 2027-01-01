@@ -18,7 +18,7 @@ prompt.Text = AdaptKit.Input.pick({
 
 ## Install
 
-**In Roblox Studio:** download `AdaptKit.rbxm` from the [latest release](https://github.com/AlvaroAbdalla/roblox-adaptkit/releases/latest) and drag it into `ReplicatedStorage`.
+**In Roblox Studio:** download `AdaptKit.rbxm` from the [latest release](https://github.com/AlvaroAbdalla/roblox-adaptkit/releases/latest) then right-click `ReplicatedStorage` in the Explorer and choose **Insert from File**. If that option is missing, drag the file into the Studio window and move `AdaptKit` into `ReplicatedStorage`.
 
 **With Rojo:** copy `src` into your project and name the folder `AdaptKit`.
 
@@ -56,7 +56,7 @@ local columns = AdaptKit.Screen.pick({ small = 2, default = 4 })
 
 - `Screen.current()` returns `"small"`, `"medium"` or `"large"`.
 - `Screen.pick(choices)` and `Screen.observe(callback)` work like the `Input` versions.
-- `Screen.bindScale(uiScale, options)` keeps a `UIScale` matched to the screen until it is destroyed. Options are `reference` (a `Vector2`, 1920 x 1080 by default), `min` (0.5) and `max` (2).
+- `Screen.bindScale(uiScale, options)` keeps a `UIScale` matched to the screen until it is destroyed. Options are `reference` (a `Vector2`, 1920 x 1080 by default), `min` (0.5) and `max` (2). Below `min` it stops shrinking, so a menu that fills the whole screen can still be too big for a phone. Use a lower `min` or a different layout there.
 - `Screen.scaleFor(viewport, options)` returns the number `bindScale` would use.
 
 ### Comfort
@@ -68,10 +68,10 @@ TweenService:Create(panel, info, { Position = open }):Play()
 
 - `Comfort.tweenInfo(info)` returns an instant version when the player asked for reduced motion.
 - `Comfort.reducedMotion()` and `Comfort.observeReducedMotion(callback)` read the setting, for effects such as camera shake.
-- `Comfort.bindTransparency(object)` keeps a background matched to the player's transparency setting.
+- `Comfort.bindTransparency(object)` keeps a background matched to the player's transparency setting. Call it once per object.
 - `Comfort.transparency(designed)` returns the number `bindTransparency` would use.
 
-Text size is left out on purpose, because Roblox already applies that setting to text.
+Text size is left out on purpose, because Roblox already applies that setting to text, except where `TextScaled` is on.
 
 ### Quality
 
@@ -84,9 +84,9 @@ end)
 quality:start()
 ```
 
-List your levels from cheapest to best. Any kind of value works. Quality starts at the best level, goes down after 2 seconds below 40 frames per second, and goes up after 10 seconds at 55 or more. If going up turns out to be too much, it waits longer before the next try.
+List your levels from cheapest to best. Any kind of value works. Quality starts at the best level. It goes down after 2 seconds in which the slowest tenth of frames is below 40 frames per second, so it notices stutter that an average would hide. It goes up after 10 seconds that average 55 or more without such stutter. If going up turns out to be too much, it waits longer before the next try.
 
-- Options: `levels`, `start`, `lowerBelow`, `raiseAbove`, `lowerAfter`, `raiseAfter`. Many screens stop at 60 frames per second, so keep `raiseAbove` under 60.
+- Options: `levels`, `start`, `lowerBelow`, `raiseAbove`, `lowerAfter`, `raiseAfter`. Many screens stop at 60 frames per second, so keep `raiseAbove` under 60. A device limited to 30 would always end up at the lowest level, so if that matters to you, try `lowerBelow = 24` and `raiseAbove = 28`.
 - `quality:get()` returns the level and its position. `quality:set(position)` jumps to one.
 - `quality:start()` and `quality:stop()` control measuring. `quality:step(deltaTime)` records a frame yourself.
 
@@ -98,7 +98,7 @@ AdaptKit.Work.spread(trees, function(tree)
 end)
 ```
 
-- `Work.spread(items, callback, budget)` runs the callback for every item and waits a frame each time it has used `budget` seconds (0.002 by default). It yields until it is done. Return `false` from the callback to stop early.
+- `Work.spread(items, callback, budget)` runs the callback for every item and waits a frame each time it has used `budget` seconds (0.002 by default). It yields until it is done and returns how many items ran. Return `false` from the callback to stop early.
 - `Work.interval(distance, { near, far, slowest })` returns how long to leave between updates, so that distant things update less often.
 
 ### Calls
@@ -110,14 +110,26 @@ end, { attempts = 4 })
 ```
 
 - `Calls.retry(callback, options)` tries again with growing waits and returns the same as `pcall`. Only retry work that is safe to repeat: a call that failed may still have taken effect, so never use it to add currency or grant a purchase. Options are `attempts` (3), `delay` (1), `backoff` (2), `maxDelay` (30) and `shouldRetry`.
-- `Calls.timeout(seconds, callback)` stops waiting after a while. The work itself is not stopped.
-- `Calls.throttle(seconds, callback)` runs at most once per period and drops the rest.
+- `Calls.timeout(seconds, callback)` stops waiting after a while. It returns the same as `pcall`, with the error `"timed out"` if it took too long. The work itself is not stopped.
+- `Calls.throttle(seconds, callback)` runs at most once per period and drops the rest. The function it gives you returns whether the call went through.
 - `Calls.debounce(seconds, callback)` runs once calls have stopped. It also returns a function that cancels.
-- `Calls.fallback(first, second, ...)` returns a function that tries each one until one works.
+- `Calls.fallback(first, second, ...)` returns a function that tries each one until one works. If none do, it throws the last error.
+
+## Recipes
+
+[Recipes](recipes) are working scripts for one problem each, such as [button prompts](recipes/button-prompt.client.luau), [effects that suit slow devices](recipes/effect-quality.client.luau) and [limiting a RemoteEvent](recipes/limit-remote.server.luau). You can [add your own](recipes/README.md#share-one).
+
+## Use it with an AI assistant
+
+Add AdaptKit to your game, then tell Claude or another assistant:
+
+> Read https://raw.githubusercontent.com/AlvaroAbdalla/roblox-adaptkit/main/docs/ai-guide.md and use AdaptKit to make my shop menu work on phones and consoles.
+
+The [guide](docs/ai-guide.md) has the whole API and the mistakes to avoid on one page.
 
 ## Help out
 
-New functions, fixes, examples and device reports are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how, and [docs/first-tasks.md](docs/first-tasks.md) lists small things to start with.
+Recipes, new functions, fixes and device reports are all welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how, and [docs/first-tasks.md](docs/first-tasks.md) lists small things to start with.
 
 ## License
 

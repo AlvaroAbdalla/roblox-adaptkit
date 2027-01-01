@@ -4,9 +4,10 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 
 local CHECKS = {
-	{ "Format", "stylua", { "--check", "src", "tests", "lune", "examples" } },
-	{ "Mistakes", "selene", { "src", "examples" } },
+	{ "Format", "stylua", { "--check", "src", "tests", "lune", "recipes" } },
+	{ "Mistakes", "selene", { "src", "recipes" } },
 	{ "Tests", "lune", { "run", "test" } },
+	{ "Docs", "lune", { "run", "docs" } },
 	{ "Build", "rojo", { "build", "-o", "build/AdaptKit.rbxm" } },
 }
 
@@ -17,7 +18,12 @@ end
 local failed = false
 for _, check in CHECKS do
 	local name, program, arguments = check[1], check[2], check[3]
-	local result = process.exec(program, arguments)
+	local started, result = pcall(process.exec, program, arguments)
+	if not started then
+		failed = true
+		print(`FAIL {name}: could not run {program}. Run "rokit install" first.`)
+		continue
+	end
 	print(`{if result.ok then "ok  " else "FAIL"} {name}`)
 	if not result.ok then
 		failed = true
