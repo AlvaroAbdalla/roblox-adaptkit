@@ -74,7 +74,17 @@ What to know before you put it in a real game:
 
 ## Make your own
 
-An event is one small file. This is a whole one:
+An event is one small file. You can make one in Roblox Studio and share it from your browser, with nothing to install.
+
+### 1. Open the starter
+
+Download `AdaptKitDemo.rbxl` from the [latest release](https://github.com/AlvaroAbdalla/roblox-adaptkit/releases/latest) and open it in Studio. In the Explorer, open `ServerScriptService`, then `YourEvents`, then `MyEvent`. It is a small event that works: boxes drop near players, and whoever touches one scores.
+
+Press Play and choose **My event** in the menu on the left.
+
+### 2. Make it yours
+
+Press Stop and rename `MyEvent` to what your event is called, such as `IceFloor`. Then change the script. This is a whole event:
 
 ```lua
 -- The floor of every game: ice. Everyone slides.
@@ -99,7 +109,41 @@ end
 return IceFloor
 ```
 
-Add `players = 2` if it needs at least two players. `run` is called on the server. Outside `run`, only make values such as colors, sizes and a `TweenInfo`. Inside it, do everything through `round`, and it is undone for you.
+Keep the first line, which says what happens, and change the title, the hint and the name after `by`. Add `players = 2` if it needs at least two players.
+
+`run` is called on the server. Outside `run`, only make values such as colors, sizes and a `TweenInfo`. Inside it, do everything through `round`, and it is undone for you. [What `round` can do](#what-round-can-do) lists every call, and the [events that are already there](../src/ChaosPack/events) show how others used them.
+
+Good to know:
+
+- It has to be fair and fun on a phone, in any map, for one player or thirty.
+- No flashing lights. They can cause seizures.
+- The server cannot push a player directly, because each player's own device moves their character. Put a constraint on them instead, as `Abduction` does.
+- Nothing may depend on an asset that could disappear. Build it from parts and materials. Sounds that come with Roblox, such as `rbxasset://sounds/electronicpingshort.wav`, are fine.
+
+### 3. Try it
+
+Press Play again and choose your event in the menu. It replaces the event that is running, if there is one.
+
+If the menu stays away, or says that your event broke, the Output window tells you why.
+
+- **With more players:** choose **Server & Clients** in the menu next to the Play button, and the number of players.
+- **In your own game:** put it in a Folder, pass the Folder as `extra`, and call `chaos:run("IceFloor")`.
+
+### 4. Share it
+
+1. Copy your whole script.
+2. Open [a new file on GitHub](https://github.com/AlvaroAbdalla/roblox-adaptkit/new/main/src/ChaosPack/events). You need a free account. If it asks, choose **Fork this repository**, which gives you your own copy.
+3. Type the file name, such as `IceFloor.luau`, and paste your script.
+4. Choose **Commit changes...** and then **Propose changes**.
+5. Choose **Create pull request**, answer the two questions, and choose **Create pull request** again.
+
+You do not have to run any checks or change another file. When your event is merged, your name goes in the [table of events](#events) too.
+
+If you have this project on your computer, save your event in `src/ChaosPack/events` instead and run `lune run check`. It prints the line to add to the table. [CONTRIBUTING.md](../CONTRIBUTING.md#set-up) explains how to set that up.
+
+No idea yet? [First tasks](first-tasks.md#chaos-pack-events) has some that nobody has built.
+
+### What `round` can do
 
 Change things until the round ends:
 
@@ -135,22 +179,3 @@ Choose when and where:
 `round.random` is a [`Random`](https://create.roblox.com/docs/reference/engine/datatypes/Random), and `round.seconds` is how long the round lasts.
 
 A `body` is a living player, with `body.player`, `body.character`, `body.humanoid` and `body.root`. To recognize someone later, compare `body.character`, because `round:living()` makes new bodies each time. A player who died or left is no longer in `round:living()`.
-
-### Try it
-
-**In this project:** save it as `src/ChaosPack/events/IceFloor.luau`, run `lune run check`, open `build/AdaptKitDemo.rbxl` in Studio and press Play. The menu on the left has a button for every event.
-
-**In your own game:** put it in a Folder, pass the Folder as `extra`, and call `chaos:run("IceFloor")`.
-
-If it needs more than one player, choose **Server & Clients** in the menu next to Studio's Play button, and the number of players.
-
-### Share it
-
-Add a row to the [table of events](#events), in alphabetical order, and open a pull request. Your name goes in the table and in the file. [CONTRIBUTING.md](../CONTRIBUTING.md) has the details, and [first tasks](first-tasks.md#chaos-pack-events) has ideas nobody has built yet.
-
-Some things to keep in mind:
-
-- It has to be fair and fun on a phone, in any map, for one player or thirty.
-- No flashing lights. They can cause seizures.
-- The server cannot push a player directly, because each player's own device moves their character. Put a constraint on them instead, as `Abduction` does.
-- Nothing may depend on an asset that could disappear. Build it from parts and materials. Sounds that come with Roblox, such as `rbxasset://sounds/electronicpingshort.wav`, are fine.

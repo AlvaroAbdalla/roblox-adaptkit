@@ -13,6 +13,9 @@
 		"ServerScriptService": {
 			"Demo": {
 				"$path": "demo/server"
+			},
+			"YourEvents": {
+				"$path": "demo/events"
 			}
 		},
 		"StarterPlayer": {

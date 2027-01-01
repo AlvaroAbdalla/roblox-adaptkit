@@ -1,5 +1,6 @@
 -- Checks every event of the Chaos Pack without Roblox: that it loads, that it
--- says what it is, and that it is listed in the docs. Use: lune run events
+-- says what it is, and that it is listed in the docs. Also checks that the demo's
+-- starter event still works. Use: lune run events
 
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
@@ -9,6 +10,7 @@ local roblox = require("@lune/roblox")
 local validate = require("../src/ChaosPack/validate")
 
 local FOLDER = "src/ChaosPack/events"
+local STARTER = "demo/events/MyEvent.luau"
 
 -- What an event may use while it loads. The rest exists only inside `run`.
 local environment = {
@@ -53,43 +55,65 @@ do
 end
 
 local problems = {}
-local titles = {}
 local docs = fs.readFile("docs/chaos-pack.md")
 
-for _, file in fs.readDir(FOLDER) do
-	local path = `{FOLDER}/{file}`
-	local function report(problem)
-		table.insert(problems, `{path} {problem}`)
-	end
+local function report(path, problem)
+	table.insert(problems, `{path} {problem}`)
+end
 
-	local name = string.match(file, "^(%u%w+)%.luau$")
-	if not name then
-		report("should have a name like CoinRain.luau")
-		continue
-	end
-
+-- Returns the event, or nil after reporting what is wrong with it.
+local function load(path)
 	local ok, event = pcall(function()
 		return luau.load(fs.readFile(path), { debugName = path, environment = environment })()
 	end)
 	if not ok then
-		report(`does not load. Outside run, only make values such as colors and sizes. {event}`)
+		report(
+			path,
+			`does not load. Outside run, only make values such as colors and sizes. {event}`
+		)
+		return nil
+	end
+	local problem = validate(event)
+	if problem then
+		report(path, problem)
+		return nil
+	end
+	return event
+end
+
+-- What the starter says before someone makes it their own.
+local starter = load(STARTER) or {}
+local titles = {}
+if starter.title then
+	titles[starter.title] = "the starter. Give it a title of its own"
+end
+
+for _, file in fs.readDir(FOLDER) do
+	local path = `{FOLDER}/{file}`
+	local name = string.match(file, "^(%u%w+)%.luau$")
+	if not name then
+		report(path, "should have a name like CoinRain.luau")
 		continue
 	end
 
-	local problem = validate(event)
-	if problem then
-		report(problem)
+	local event = load(path)
+	if not event then
 		continue
 	end
-	if type(event.by) ~= "string" or event.by == "" then
-		report("needs by, with your GitHub name, so that you get the credit")
+	if type(event.by) ~= "string" or event.by == "" or event.by == starter.by then
+		report(path, "needs by, with your GitHub name, so that you get the credit")
 	end
 	if titles[event.title] then
-		report(`has the same title as {titles[event.title]}`)
+		report(path, `has the same title as {titles[event.title]}`)
 	end
 	titles[event.title] = name
 	if not string.find(docs, `| \`{name}\` |`, 1, true) then
-		report("is not in the table in docs/chaos-pack.md")
+		local about = string.match(fs.readFile(path), "^%-%- ([^\r\n]-)%.?[\r\n]")
+		report(
+			path,
+			"is not in the table of events in docs/chaos-pack.md. Add this line, in alphabetical order:\n"
+				.. `| \`{name}\` | {about or event.hint} | {event.by} |`
+		)
 	end
 end
 

@@ -25,7 +25,7 @@ local AdaptKit = game:GetService("ReplicatedStorage"):WaitForChild("AdaptKit")
 require(AdaptKit:WaitForChild("ChaosPack")).show()
 ```
 
-An event of your own is one small file. The [Chaos Pack guide](docs/chaos-pack.md) has the list of events, the options and a complete example.
+An event of your own is one small file, and the demo has a [starter to change](docs/chaos-pack.md#make-your-own). The [Chaos Pack guide](docs/chaos-pack.md) also has the list of events and the options.
 
 ## Also included
 
@@ -78,7 +78,7 @@ The [guide](docs/ai-guide.md) has the whole API and the mistakes to avoid on one
 
 ## Help out
 
-The easiest way in is to [make an event for the Chaos Pack](docs/chaos-pack.md#make-your-own): one file, and your name on it. Recipes, functions, fixes and device reports are welcome too. [CONTRIBUTING.md](CONTRIBUTING.md) explains how, and [docs/first-tasks.md](docs/first-tasks.md) lists small things to start with.
+The easiest way in is to [make an event for the Chaos Pack](docs/chaos-pack.md#make-your-own): one file with your name on it, made in Roblox Studio and shared from your browser. Recipes, functions, fixes and device reports are welcome too. [CONTRIBUTING.md](CONTRIBUTING.md) explains how, and [docs/first-tasks.md](docs/first-tasks.md) lists small things to start with.
 
 ## License
 
