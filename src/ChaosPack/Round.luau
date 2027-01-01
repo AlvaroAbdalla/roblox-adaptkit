@@ -36,7 +36,9 @@ function Round.new(name: string, settings: Settings): any
 		_onPoints = settings.onPoints,
 		_onTell = settings.onTell,
 		_undo = {},
+		-- Threads that were ending the round themselves, to stop after that.
 		_busy = {},
+		_closed = false,
 		_changes = {},
 		_lastSpot = nil,
 	}, Round)
@@ -51,20 +53,32 @@ function Round.onEnd(self: any, callback: () -> ())
 	end
 end
 
+local function stop(thread: thread)
+	if coroutine.status(thread) == "suspended" then
+		env.cancel(thread)
+	end
+end
+
 -- Runs `callback` in its own thread, which stops when the round ends.
 function Round.spawn(self: any, callback: (...any) -> (), ...: any)
 	if self.ended then
 		return
 	end
 	local thread = env.spawn(callback, ...)
-	self:onEnd(function()
-		if coroutine.status(thread) == "suspended" then
-			env.cancel(thread)
-		else
-			-- It is ending the round itself, so it is stopped when that is done.
-			table.insert(self._busy, thread)
-		end
-	end)
+	if self._closed then
+		stop(thread)
+	elseif self.ended then
+		-- It is ending the round right now, so it has to be left to do that.
+		table.insert(self._busy, thread)
+	else
+		self:onEnd(function()
+			if coroutine.status(thread) == "suspended" then
+				env.cancel(thread)
+			else
+				table.insert(self._busy, thread)
+			end
+		end)
+	end
 end
 
 -- Runs `callback` once, `seconds` from now, unless the round ends first.
@@ -285,11 +299,10 @@ function Round.finish(self: any)
 		end
 	end
 	self.folder:Destroy()
+	self._closed = true
 	for _, thread in self._busy do
 		env.delay(0, function()
-			if coroutine.status(thread) == "suspended" then
-				env.cancel(thread)
-			end
+			stop(thread)
 		end)
 	end
 	table.clear(self._undo)
