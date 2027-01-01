@@ -1,3 +1,4 @@
+local fakes = require("./fakes")
 local Quality = require("../src/Quality")
 
 return function(test, expect)
@@ -99,6 +100,93 @@ return function(test, expect)
 		stop()
 		quality:set(2)
 		expect.list(seen, { "high3", "high3", "low1" })
+	end)
+
+	test("observers agree when one of them sets another level", function()
+		local quality = make()
+		local last
+		quality:observe(function(_, position)
+			if position == 2 then
+				quality:set(1)
+			end
+		end)
+		quality:observe(function(_, position)
+			last = position
+		end)
+		quality:set(2)
+		expect.equal(index(quality), 1)
+		expect.equal(last, 1)
+	end)
+
+	test("an observer stopped by an earlier one is not called again", function()
+		local quality = make()
+		local calls = 0
+		local stopSecond
+		quality:observe(function(_, position)
+			if position == 1 then
+				stopSecond()
+			end
+		end)
+		stopSecond = quality:observe(function()
+			calls += 1
+		end)
+		quality:set(1)
+		expect.equal(calls, 1)
+	end)
+
+	test("observe returns its stop function even if the callback fails", function()
+		local quality = make()
+		local stop = quality:observe(function()
+			error("broken callback")
+		end)
+		stop()
+		quality:set(1)
+		expect.equal(#fakes.errors, 1)
+	end)
+
+	test("zero waits react at once, but only to the right frames", function()
+		local quality = make({ start = 2, lowerAfter = 0, raiseAfter = 0 })
+		play(quality, 48, 30)
+		expect.equal(index(quality), 2)
+		play(quality, 60, 1)
+		expect.equal(index(quality), 3)
+		play(quality, 60, 30)
+		expect.equal(index(quality), 3)
+		play(quality, 20, 1)
+		expect.equal(index(quality), 2)
+	end)
+
+	test("goes up on a 60 frames per second screen with uneven frames", function()
+		local quality = make({ start = 1 })
+		for _ = 1, 400 do
+			quality:step(1 / 60 - 0.003)
+			quality:step(1 / 60 + 0.003)
+		end
+		expect.equal(index(quality), 2)
+	end)
+
+	test("forgets old frames after a stop and start", function(services)
+		local quality = make()
+		local frames = services.RunService.PreRender
+		for _ = 1, 2 do
+			quality:start()
+			for _ = 1, 30 do
+				frames:Fire(1 / 20)
+			end
+			quality:stop()
+		end
+		expect.equal(index(quality), 3)
+	end)
+
+	test("does not blame a rise that held for a long time", function()
+		local quality = make({ levels = { "low", "high" }, start = 1 })
+		for _ = 1, 3 do
+			play(quality, 60, 12)
+			expect.equal(index(quality), 2)
+			play(quality, 50, 60)
+			play(quality, 20, 3)
+			expect.equal(index(quality), 1)
+		end
 	end)
 
 	test("measures frames only between start and stop", function(services)

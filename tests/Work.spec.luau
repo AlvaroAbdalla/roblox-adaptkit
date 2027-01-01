@@ -52,6 +52,19 @@ return function(test, expect)
 		expect.list(run.results, { 2, 0 })
 	end)
 
+	test("spread runs every item even if the list changes while it waits", function()
+		local items = { "a", "b", "c", "d" }
+		local seen = {}
+		fakes.run(function()
+			Work.spread(items, function(item)
+				table.insert(seen, item)
+				table.remove(items, 1)
+			end, 0)
+		end)
+		fakes.advance(1)
+		expect.list(seen, { "a", "b", "c", "d" })
+	end)
+
 	test("interval rises evenly between near and far", function()
 		local options = { near = 50, far = 250, slowest = 0.5 }
 		expect.near(Work.interval(0, options), 0)

@@ -31,7 +31,8 @@ function env.camera(): any
 end
 
 function env.instantTween(info: any): any
-	return TweenInfo.new(0, info.EasingStyle, info.EasingDirection, 0, false, 0)
+	-- Reverses is kept so that the tween still ends where it would have.
+	return TweenInfo.new(0, info.EasingStyle, info.EasingDirection, 0, info.Reverses, 0)
 end
 
 return env

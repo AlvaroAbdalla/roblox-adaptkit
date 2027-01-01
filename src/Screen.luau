@@ -31,6 +31,25 @@ local DEFAULT_HEIGHT = 1080
 local DEFAULT_MIN = 0.5
 local DEFAULT_MAX = 2
 
+-- Returns the width, height, min and max to use, or errors in the code that
+-- called the public function.
+local function resolve(options: ScaleOptions?): (number, number, number, number)
+	local settings: ScaleOptions = options or {}
+	local reference = settings.reference
+	local width = if reference then reference.X else DEFAULT_WIDTH
+	local height = if reference then reference.Y else DEFAULT_HEIGHT
+	local min = settings.min or math.min(DEFAULT_MIN, settings.max or DEFAULT_MIN)
+	local max = settings.max or math.max(DEFAULT_MAX, min)
+
+	if width <= 0 or height <= 0 then
+		error("Screen scale reference must be larger than zero", 3)
+	end
+	if min > max then
+		error("Screen scale min must not be larger than max", 3)
+	end
+	return width, height, min, max
+end
+
 local Screen = {}
 
 -- Returns Roblox's own category for the screen: phones and tablets are usually
@@ -63,20 +82,7 @@ end
 -- Returns how much to scale an interface so that one designed for `reference`
 -- fits in `viewport`, kept between `min` and `max`.
 function Screen.scaleFor(viewport: Vector2, options: ScaleOptions?): number
-	local settings: ScaleOptions = options or {}
-	local reference = settings.reference
-	local width = if reference then reference.X else DEFAULT_WIDTH
-	local height = if reference then reference.Y else DEFAULT_HEIGHT
-	local min = settings.min or DEFAULT_MIN
-	local max = settings.max or DEFAULT_MAX
-
-	if width <= 0 or height <= 0 then
-		error("Screen scale reference must be larger than zero", 2)
-	end
-	if min > max then
-		error("Screen scale min must not be larger than max", 2)
-	end
-
+	local width, height, min, max = resolve(options)
 	return math.clamp(math.min(viewport.X / width, viewport.Y / height), min, max)
 end
 
@@ -84,6 +90,8 @@ end
 -- Stops by itself when the UIScale is destroyed, or when the returned function
 -- is called.
 function Screen.bindScale(uiScale: UIScale, options: ScaleOptions?): () -> ()
+	resolve(options)
+
 	local active = true
 	local viewportConnection: any = nil
 
