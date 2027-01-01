@@ -15,9 +15,11 @@ function CoinRain.run(round)
 		coin.Size = Vector3.new(0.4, 2.6, 2.6)
 		coin.Color = Color3.fromRGB(255, 196, 61)
 		coin.Material = Enum.Material.Neon
-		coin.CFrame = CFrame.new(round:spot(35) + Vector3.yAxis * 30)
+		coin.CFrame = CFrame.new(round:spot(35, 30))
 			* CFrame.Angles(0, round.random:NextNumber(0, math.pi), 0)
 		round:add(coin)
+		-- Otherwise the nearest player's device moves it, and could cheat.
+		coin:SetNetworkOwner(nil)
 		-- Falls slowly enough to run to.
 		coin.AssemblyLinearVelocity = Vector3.yAxis * 20
 		coin.AssemblyAngularVelocity = Vector3.yAxis * 6

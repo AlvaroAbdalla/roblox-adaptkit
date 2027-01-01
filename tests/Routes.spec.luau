@@ -86,6 +86,24 @@ return function(test, expect)
 		expect.equal(count, 0)
 	end)
 
+	test("vectors with an infinite part are refused too", function(services)
+		local server = make({ aim = { from = "client", args = { "any" } } })
+		local count = 0
+		server.aim:handle(function()
+			count += 1
+		end)
+		local remote = services.ReplicatedStorage
+			:FindFirstChild("AdaptKitRoutes")
+			:FindFirstChild("Shop")
+			:FindFirstChild("aim")
+		remote:FireServer(vector.create(0 / 0, 0, 0))
+		remote:FireServer(vector.create(0, math.huge, 0))
+		remote:FireServer({ Position = vector.create(0, 0, -math.huge), ClassName = "CFrame" })
+		expect.equal(count, 0)
+		remote:FireServer(vector.create(1, 2, 3))
+		expect.equal(count, 1)
+	end)
+
 	test("a check that errors refuses the message", function()
 		local server, client = make({
 			buy = {
@@ -158,6 +176,18 @@ return function(test, expect)
 			expect.list({ client.price:ask("Broken") }, { false, "server error" })
 		end)
 		expect.equal(#fakes.warnings, 1)
+	end)
+
+	test("ask returns false if the remote never appears", function()
+		on("client", function()
+			local client = Routes.new("Nowhere", { price = { from = "client", answers = true } })
+			local ok, reason = client.price:ask()
+			expect.equal(ok, false)
+			expect.equal(
+				reason,
+				"Nowhere.price does not exist. Does the server require the same routes?"
+			)
+		end)
 	end)
 
 	test("the server can send to one player or to all", function(services)

@@ -10,7 +10,13 @@ local LightsOut = {
 }
 
 function LightsOut.run(round)
-	round:set(Lighting, "ClockTime", 0)
+	-- Not with round:set, which would leave it at night in a game where time
+	-- goes on by itself.
+	local before = Lighting.ClockTime
+	round:onEnd(function()
+		Lighting.ClockTime = before
+	end)
+	Lighting.ClockTime = 0
 	round:set(Lighting, "Brightness", 0)
 	round:set(Lighting, "Ambient", Color3.new())
 	round:set(Lighting, "OutdoorAmbient", Color3.fromRGB(12, 12, 24))

@@ -1,5 +1,6 @@
 local fakes = require("./fakes")
 local App = require("../src/App")
+local Routes = require("../src/Routes")
 
 return function(test, expect)
 	local function folder(...)
@@ -48,6 +49,18 @@ return function(test, expect)
 				{ name = "C", after = { "A" } },
 			})
 		end, "waiting for each other: A -> C -> A")
+	end)
+
+	test("start takes a module that throws for names it does not know", function()
+		local container = fakes.object({ ClassName = "Folder", Name = "Modules" })
+		container:Add(fakes.object({
+			ClassName = "ModuleScript",
+			Name = "ShopRoutes",
+			Load = function()
+				return Routes.new("Shop", { buy = { from = "client" } })
+			end,
+		}))
+		expect.equal(App.start(container).describe(), "1. ShopRoutes")
 	end)
 
 	test("order explains a missing name and a double one", function()

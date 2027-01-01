@@ -34,7 +34,7 @@ function BeachBalls.run(round)
 		ball.Color = COLORS[count % #COLORS + 1]
 		ball.Material = Enum.Material.SmoothPlastic
 		ball.CustomPhysicalProperties = BOUNCY
-		ball.Position = round:spot(45) + Vector3.yAxis * 35
+		ball.Position = round:spot(45, 35)
 		round:add(ball)
 	end)
 end

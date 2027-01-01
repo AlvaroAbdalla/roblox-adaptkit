@@ -106,6 +106,19 @@ local function buildSaucer(round, position)
 	return hull, mover
 end
 
+-- How high a player can go: into the saucer, or up to the roof over them.
+local function findTop(round, body, hull)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { round.folder, body.character }
+	params.RespectCanCollide = true
+	local top = hull.Position - Vector3.yAxis * 8
+	local roof = workspace:Raycast(body.root.Position, Vector3.yAxis * HEIGHT, params)
+	return if roof and roof.Position.Y - 4 < top.Y
+		then Vector3.new(top.X, roof.Position.Y - 4, top.Z)
+		else top
+end
+
 function Abduction.run(round)
 	local hull, mover = buildSaucer(round, round:spot(40) + Vector3.yAxis * HEIGHT)
 	local lifted = {}
@@ -120,7 +133,7 @@ function Abduction.run(round)
 		pull.MaxForce = math.huge
 		pull.MaxVelocity = 20
 		pull.Responsiveness = 20
-		pull.Position = hull.Position - Vector3.yAxis * 8
+		pull.Position = findTop(round, body, hull)
 		round:add(pull, body.root)
 
 		round:after(3, function()

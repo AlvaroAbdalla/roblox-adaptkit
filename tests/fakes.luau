@@ -165,6 +165,10 @@ function fakes.spawnCharacter(player)
 	function humanoid:TakeDamage(amount)
 		humanoid.Health -= amount
 	end
+	humanoid.Unequipped = {}
+	function humanoid:UnequipTools()
+		table.insert(humanoid.Unequipped, character.Scale)
+	end
 	character:Add(humanoid)
 	character:Add(
 		fakes.object({ ClassName = "Part", Name = "HumanoidRootPart", Position = player.Name })
@@ -270,7 +274,7 @@ function fakes.reset()
 	end
 	env.typeof = function(value)
 		if type(value) == "table" and value.ClassName then
-			return "Instance"
+			return if value.ClassName == "CFrame" then "CFrame" else "Instance"
 		end
 		return type(value)
 	end
@@ -297,6 +301,13 @@ function fakes.reset()
 	env.groundNear = function(position)
 		return position
 	end
+	env.spawnPoint = function()
+		return "spawn"
+	end
+	env.isNear = function()
+		return fakes.near
+	end
+	fakes.near = true
 	fakes.events = fakes.object({ ClassName = "Folder", Name = "events" })
 	env.chaosEvents = function()
 		return fakes.events

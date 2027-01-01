@@ -63,7 +63,7 @@ local stop = ShopRoutes.sold:listen(function(item) end)
 
 The RemoteEvents are created for you. A message with the wrong arguments throws an error for whoever sends it by mistake, and never reaches your handler if an exploiter sends it. The checks cover types, limits and numbers such as NaN. Whether the player can afford the sword is still up to your handler.
 
-- `Routes.new(group, routes)` takes `from` (`"client"` or `"server"`), `args`, `every` (seconds each player has to wait between messages), `answers` and `unreliable`.
+- `Routes.new(group, routes)` takes `from` (`"client"` or `"server"`), `args`, `every` (seconds each player has to wait between messages; messages that come sooner are dropped, so let the client send a little less often than that), `answers` and `unreliable`.
 - An argument is a type name such as `"string"` or `"Vector3"`, with a `?` if it can be left out, or a function that returns whether the value is fine. `"table"` only checks that it is a table, so use a function to check what is inside.
 - `Routes.text(longest)`, `Routes.between(lowest, highest)` and `Routes.oneOf(values)` make common checks.
 - `:send()` takes the player first on the server. `:ask()` returns the same as `pcall`, and gives up after 10 seconds. If the handler fails, the client only hears `"server error"`.

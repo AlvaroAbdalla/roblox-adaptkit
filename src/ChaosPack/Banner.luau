@@ -258,6 +258,15 @@ function Banner.show(routes: any): () -> ()
 	end))
 	onStop(routes.ended:listen(close))
 
+	-- Someone who joins during an event has missed the message that it started.
+	local before = turn
+	task.spawn(function()
+		local ok, titleText, hintText, seconds = routes.now:ask()
+		if ok and titleText and turn == before and gui.Parent then
+			open(titleText, hintText, seconds)
+		end
+	end)
+
 	return function()
 		for _, cleanup in cleanups do
 			cleanup()

@@ -85,7 +85,14 @@ end
 
 -- Reads a field of a module, which may also be a function or another value.
 local function field(module: any, name: string): any
-	return if type(module) == "table" then module[name] else nil
+	if type(module) ~= "table" then
+		return nil
+	end
+	-- Some tables, such as a group of routes, throw for a name they do not know.
+	local ok, value = pcall(function()
+		return module[name]
+	end)
+	return if ok then value else nil
 end
 
 -- Runs one part of the start-up, warns if it is slow, and names it if it fails.

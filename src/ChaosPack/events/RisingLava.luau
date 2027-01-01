@@ -13,8 +13,26 @@ local WIDTH = 500
 local HEIGHT = 9
 local DAMAGE = 10
 
-local function raisePlatform(round, ground)
+-- Finds a place where someone can stand on top of a platform.
+local function findRoom(round, height)
+	local params = RaycastParams.new()
+	params.RespectCanCollide = true
+	for _ = 1, 8 do
+		local ground = round:spot(45)
+		local up = Vector3.yAxis * (height + 7)
+		if not workspace:Blockcast(CFrame.new(ground), Vector3.new(9, 1, 9), up, params) then
+			return ground
+		end
+	end
+	return nil
+end
+
+local function raisePlatform(round)
 	local size = Vector3.new(9, round.random:NextInteger(HEIGHT + 2, HEIGHT + 7), 9)
+	local ground = findRoom(round, size.Y)
+	if not ground then
+		return false
+	end
 	local platform = Instance.new("Part")
 	platform.Name = "Platform"
 	platform.Size = size
@@ -43,12 +61,25 @@ local function raisePlatform(round, ground)
 	TweenService
 		:Create(platform, TweenInfo.new(3), { Position = ground + Vector3.yAxis * size.Y / 2 })
 		:Play()
+	return true
+end
+
+-- Returns everyone who is not falling out of the map right now.
+local function findClimbers(round)
+	local climbers = {}
+	for _, body in round:living() do
+		if body.root.AssemblyLinearVelocity.Y > -60 then
+			table.insert(climbers, body)
+		end
+	end
+	return climbers
 end
 
 function RisingLava.run(round)
-	local living = round:living()
-	if #living == 0 then
-		return
+	local living = findClimbers(round)
+	while #living == 0 do
+		task.wait(0.5)
+		living = findClimbers(round)
 	end
 	-- Only for those who were here at the start, because a place to respawn can be
 	-- under the lava.
@@ -58,8 +89,16 @@ function RisingLava.run(round)
 		climbers[body.character] = true
 		lowest = math.min(lowest, body.root.Position.Y)
 	end
+	local platforms = 0
 	for _ = 1, math.clamp(#living * 3, 6, 24) do
-		raisePlatform(round, round:spot(45))
+		if raisePlatform(round) then
+			platforms += 1
+		end
+	end
+	if platforms == 0 then
+		-- Under a low roof there is nowhere to go, and that would not be fair.
+		round:finish()
+		return
 	end
 
 	local middle = living[1].root.Position
