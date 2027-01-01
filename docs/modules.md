@@ -150,7 +150,7 @@ local ok, data = AdaptKit.Calls.retry(function()
 end, { attempts = 4 })
 ```
 
-- `Calls.retry(callback, options)` tries again with growing waits and returns the same as `pcall`. Only retry work that is safe to repeat: a call that failed may still have taken effect, so never use it to add currency or grant a purchase. Options are `attempts` (3), `delay` (1), `backoff` (2), `maxDelay` (30) and `shouldRetry`.
+- `Calls.retry(callback, options)` tries again with growing waits and returns the same as `pcall`. Only retry work that is safe to repeat: a call that failed may still have taken effect, so never use it to add currency or grant a purchase. Options are `attempts` (3), `delay` (1), `backoff` (2), `maxDelay` (30), `jitter` (0) and `shouldRetry`. `jitter` goes from 0 to 1: 0.2 changes each wait by up to 20% either way, so many servers do not retry at the same moment. `maxDelay` still limits the wait after the variation is added.
 - `Calls.timeout(seconds, callback)` stops waiting after a while. It returns the same as `pcall`, with the error `"timed out"` if it took too long. The work itself is not stopped.
 - `Calls.throttle(seconds, callback)` runs at most once per period and drops the rest. The function it gives you returns whether the call went through.
 - `Calls.debounce(seconds, callback)` runs once calls have stopped. It also returns a function that cancels.

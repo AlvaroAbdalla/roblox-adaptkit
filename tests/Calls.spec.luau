@@ -87,6 +87,54 @@ return function(test, expect)
 		end, "at least one attempt")
 	end)
 
+	test("retry with jitter waits the shortest time for the lowest random value", function()
+		local times = {}
+		fakes.randomNumber = 0
+		fakes.run(function()
+			Calls.retry(function()
+				table.insert(times, fakes.now())
+				error("down")
+			end, { attempts = 2, delay = 2, jitter = 0.5 })
+		end)
+		fakes.advance(30)
+		expect.list(times, { 0, 1 })
+	end)
+
+	test("retry with jitter waits the longest time for the highest random value", function()
+		local times = {}
+		fakes.randomNumber = 1
+		fakes.run(function()
+			Calls.retry(function()
+				table.insert(times, fakes.now())
+				error("down")
+			end, { attempts = 2, delay = 2, jitter = 0.5 })
+		end)
+		fakes.advance(30)
+		expect.list(times, { 0, 3 })
+	end)
+
+	test("retry with jitter still stops at maxDelay", function()
+		local times = {}
+		fakes.randomNumber = 1
+		fakes.run(function()
+			Calls.retry(function()
+				table.insert(times, fakes.now())
+				error("down")
+			end, { attempts = 3, delay = 2, backoff = 2, maxDelay = 2.5, jitter = 0.5 })
+		end)
+		fakes.advance(30)
+		expect.list(times, { 0, 2.5, 5 })
+	end)
+
+	test("retry rejects jitter outside zero to one", function()
+		expect.throws(function()
+			Calls.retry(print, { jitter = 1.5 })
+		end, "between 0 and 1")
+		expect.throws(function()
+			Calls.retry(print, { jitter = -0.1 })
+		end, "between 0 and 1")
+	end)
+
 	test("timeout returns the results of work that does not wait", function()
 		local run = fakes.run(function()
 			return Calls.timeout(1, function()
