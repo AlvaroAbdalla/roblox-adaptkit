@@ -1,6 +1,6 @@
 # First tasks
 
-Each of these is small enough for one pull request. Comment on the matching issue, or open one, before you start, so two people do not do the same work.
+Each of these is small enough for one pull request. You do not need to ask first. If there is an [issue](https://github.com/AlvaroAbdalla/roblox-adaptkit/issues) for it, comment there so that two people do not do the same work.
 
 ## No code needed
 
@@ -14,9 +14,8 @@ An event is one small file. [Make your own](chaos-pack.md#make-your-own) explain
 - **Freeze tag.** Someone is it. Whoever they touch is frozen until a friend frees them.
 - **Tornado.** It wanders around and throws loose parts and players about.
 - **Strong wind.** Everyone is pushed the same way, and the wind turns.
-- **Ice floor.** Nobody can stop.
 - **Giant chickens.** They chase players. Build them from parts.
-- **Treasure hunt.** A chest hides somewhere, and a beam gets brighter the closer you are.
+- **Treasure hunt.** A chest hides somewhere, and each player is told whether they are getting warmer or colder.
 - **Dance floor.** Glowing tiles, and points for standing on the right color. No flashing.
 - **Boulder run.** Huge rocks roll through the map.
 - **Bubbles.** Players float up in one until it pops.

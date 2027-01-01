@@ -30,6 +30,8 @@ local AdaptKit = game:GetService("ReplicatedStorage"):WaitForChild("AdaptKit")
 require(AdaptKit:WaitForChild("ChaosPack")).show()
 ```
 
+`onPoints` is where your game gives its own reward. This one expects every player to have `leaderstats` with `Coins` in it.
+
 All options may be left out:
 
 | Option | What it does |
@@ -42,7 +44,7 @@ All options may be left out:
 | `onPoints` | Called with the player and an amount when someone scores. |
 | `extra` | A Folder with your own events. |
 
-`chaos:run("CoinRain")` runs one event and waits until it is over. It returns `false` and a reason if it could not. `chaos:stop()` ends everything. `chaos:names()` and `chaos:describe(name)` help you build a menu.
+`chaos:run("CoinRain")` runs one event and waits until it is over. It returns `false` and a reason if it could not, for example because another event is running. `chaos:stop()` ends everything. `chaos:names()` and `chaos:describe(name)` help you build a menu.
 
 Events that change walking and jumping do it through the `Humanoid`, so they need Roblox's classic character movement.
 
@@ -90,34 +92,58 @@ end
 return IceFloor
 ```
 
-Add `players = 2` if it needs at least two players. `run` is called on the server. Do everything through `round`, and it is undone for you:
+Add `players = 2` if it needs at least two players. `run` is called on the server. Outside `run`, only make values such as colors, sizes and a `TweenInfo`. Inside it, do everything through `round`, and it is undone for you.
+
+Change things until the round ends:
 
 | Call | What it does |
 |---|---|
-| `round:set(instance, property, value)` | Changes a property until the round ends. |
-| `round:add(instance, parent)` | Puts something in the world until the round ends. Without `parent` it goes in the round's own folder. |
-| `round:resize(body, factor)` | Makes a player bigger or smaller until the round ends. |
-| `round:everyone(callback)` | Calls back for each living player, and for those who spawn later. |
-| `round:living()` | Returns the players who are alive right now. |
-| `round:every(seconds, callback)` | Repeats until the round ends, starting now. |
+| `round:set(instance, property, value)` | Changes a property. To undo it sooner, set the old value again. |
+| `round:add(instance, parent)` | Puts something in the world and returns it. Without `parent` it goes in the round's own folder. |
+| `round:resize(body, factor)` | Makes a player bigger (2 is double) or smaller. |
+| `round:connect(signal, callback)` | Connects to any event. |
+| `round:onEnd(callback)` | Undoes anything the other calls do not cover. |
+
+Work with players:
+
+| Call | What it does |
+|---|---|
+| `round:everyone(callback)` | Calls `callback(body)` for each living player now, and for everyone who spawns later. |
+| `round:living()` | Returns a new list of bodies, one for each player who is alive right now. |
+| `round:touched(part, seconds, callback)` | Calls `callback(body)` when a player touches the part, at most once every `seconds` for each player. If the part is attached to a player, they can touch it too. |
+| `round:tell(text, body)` | Replaces the hint on the banner for one player, or for everyone without `body`. Up to 48 letters. |
+| `round:points(body, amount)` | Gives points. A coin is worth 1, and 10 to 30 in a round is good. |
+| `round:hurt(body, amount)` | Does damage in health points. Players usually have 100. The game can turn damage down or off. |
+
+Choose when and where:
+
+| Call | What it does |
+|---|---|
+| `round:every(seconds, callback)` | Calls back now, then again each time `seconds` have passed since the last call was done. |
 | `round:after(seconds, callback)` | Waits, then calls back if the round is still going. |
-| `round:touched(part, seconds, callback)` | Calls back when a player touches the part, at most once every `seconds` for each player. |
-| `round:spot(distance)` | Returns a place on the ground near a random player. |
-| `round:points(body, amount)` | Gives points. |
-| `round:hurt(body, amount)` | Does damage, as much as the game allows. |
-| `round:connect(signal, callback)` | Connects to any other event until the round ends. |
-| `round:spawn(callback)` | Runs something in its own thread that stops with the round. |
-| `round:onEnd(callback)` | Undoes anything the calls above do not cover. |
+| `round:spawn(callback)` | Runs something in its own thread, which stops with the round. It may wait and loop forever. |
+| `round:spot(distance)` | Returns a `Vector3` on the ground, at most `distance` studs (40 by default) from a random player. If there is no ground there, it is at the height of that player. |
+| `round:finish()` | Ends the round early, for example when somebody has won. |
 
-A `body` is a living player, with `body.player`, `body.character`, `body.humanoid` and `body.root`. `round.random` makes random numbers, and `round.seconds` is how long the round lasts.
+`round.random` is a [`Random`](https://create.roblox.com/docs/reference/engine/datatypes/Random), and `round.seconds` is how long the round lasts.
 
-**Try it:** put your event in a Folder, pass the Folder as `extra`, and call `chaos:run("IceFloor")`.
+A `body` is a living player, with `body.player`, `body.character`, `body.humanoid` and `body.root`. To recognize someone later, compare `body.character`, because `round:living()` makes new bodies each time. A player who died or left is no longer in `round:living()`.
 
-**Share it:** add it as `src/ChaosPack/events/IceFloor.luau` with a row in the table above, and open a pull request. Your name goes in the table and in the file. [CONTRIBUTING.md](../CONTRIBUTING.md) has the details, and [first tasks](first-tasks.md#chaos-pack-events) has ideas nobody has built yet.
+### Try it
+
+**In this project:** save it as `src/ChaosPack/events/IceFloor.luau`, run `lune run check`, open `build/AdaptKitDemo.rbxl` in Studio and press Play. The menu on the left has a button for every event.
+
+**In your own game:** put it in a Folder, pass the Folder as `extra`, and call `chaos:run("IceFloor")`.
+
+If it needs more than one player, choose **Server & Clients** in the menu next to Studio's Play button, and the number of players.
+
+### Share it
+
+Add a row to the [table of events](#events), in alphabetical order, and open a pull request. Your name goes in the table and in the file. [CONTRIBUTING.md](../CONTRIBUTING.md) has the details, and [first tasks](first-tasks.md#chaos-pack-events) has ideas nobody has built yet.
 
 Some things to keep in mind:
 
 - It has to be fair and fun on a phone, in any map, for one player or thirty.
 - No flashing lights. They can cause seizures.
 - The server cannot push a player directly, because each player's own device moves their character. Put a constraint on them instead, as `Abduction` does.
-- Nothing may depend on an asset that could disappear. Build it from parts, or use a material.
+- Nothing may depend on an asset that could disappear. Build it from parts and materials. Sounds that come with Roblox, such as `rbxasset://sounds/electronicpingshort.wav`, are fine.

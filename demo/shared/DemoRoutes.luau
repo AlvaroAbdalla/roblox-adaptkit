@@ -7,4 +7,6 @@ return Routes.new("Demo", {
 	listEvents = { from = "client", answers = true, every = 1 },
 	-- A player wants an event to start now.
 	playEvent = { from = "client", args = { Routes.text(40) }, every = 1 },
+	-- Why that event did not start.
+	notPlayed = { from = "server", args = { "string" } },
 })

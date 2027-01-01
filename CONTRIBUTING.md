@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping. You do not need to ask first for a fix, a [Chaos Pack event](docs/chaos-pack.md#make-your-own), a [recipe](recipes/README.md) or a task from [docs/first-tasks.md](docs/first-tasks.md), though a comment on the issue helps others see that you have started. For a new module, open an issue so we can agree on the shape before you spend time on it.
+Thank you for helping. You do not need to ask first for a fix, a [Chaos Pack event](docs/chaos-pack.md#make-your-own), a [recipe](recipes/README.md) or a task from [docs/first-tasks.md](docs/first-tasks.md), but leave a comment on its issue if there is one, so that two people do not make the same thing. For a new module, open an issue so we can agree on the shape before you spend time on it.
 
 ## Set up
 
@@ -13,8 +13,8 @@ Use `lune run test Calls` to run one module's tests (the name has to match exact
 ## Where things are
 
 - `src/<Module>.luau`: the public modules.
-- `src/internal/env.luau`: the only file that touches the engine directly. Everything else goes through it, so the tests can run without Roblox.
-- `src/ChaosPack/events/`: one file for each event. Events use the engine directly, and do everything they want undone through their `round`.
+- `src/internal/env.luau`: the only way the modules reach the engine, so that the tests can run without Roblox. The Chaos Pack's events and its `Banner.luau` are the exceptions.
+- `src/ChaosPack/events/`: one file for each event. Everything an event wants undone goes through its `round`.
 - `demo/`: a small game that uses all of it. Open `build/AdaptKitDemo.rbxl` to play it.
 - `recipes/`: working scripts to paste into a game.
 - `tests/<Module>.spec.luau`: the tests. `tests/fakes.luau` has stand-in services and a clock that moves only when a test says so.
@@ -24,7 +24,7 @@ Use `lune run test Calls` to run one module's tests (the name has to match exact
 - It adds something fun to the Chaos Pack, makes a game's structure easier to follow, or helps a game adapt to a player, a device or a failure. General table or string helpers belong in another library.
 - It does not repeat something Roblox already does.
 - It has a test that fails without the change. Events and recipes do not need one, but they have to be played in Studio.
-- New public functions have a comment in the code and an entry in the README and in `docs/ai-guide.md`.
+- New public functions have a comment in the code and an entry in `docs/modules.md` and `docs/ai-guide.md`.
 - Anything that connects to an event gives the caller a way to stop it.
 
 If your change is an event, touches `env.luau` or `Banner.luau`, or depends on how the engine behaves, try it in Studio too and say in the pull request which devices you tried.

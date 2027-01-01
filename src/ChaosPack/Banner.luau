@@ -253,6 +253,9 @@ function Banner.show(routes: any): () -> ()
 		setVoting(false)
 		open(titleText, hintText, seconds)
 	end))
+	onStop(routes.told:listen(function(text)
+		hint.Text = text
+	end))
 	onStop(routes.ended:listen(close))
 
 	return function()

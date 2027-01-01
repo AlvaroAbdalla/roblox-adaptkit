@@ -17,6 +17,8 @@ export type Settings = {
 	-- Multiplies the damage that events do.
 	damage: number?,
 	onPoints: ((player: Player, amount: number) -> ())?,
+	-- Shows text to one player, or to everyone.
+	onTell: ((text: string, player: Player?) -> ())?,
 }
 
 local Round = {}
@@ -32,6 +34,7 @@ function Round.new(name: string, settings: Settings): any
 		_name = name,
 		_damage = settings.damage or 1,
 		_onPoints = settings.onPoints,
+		_onTell = settings.onTell,
 		_undo = {},
 		_changes = {},
 		_lastSpot = nil,
@@ -244,6 +247,13 @@ end
 function Round.points(self: any, body: Body, amount: number)
 	if not self.ended and self._onPoints then
 		env.spawn(self._onPoints, body.player, amount)
+	end
+end
+
+-- Replaces the hint on the banner, for one player or for everyone.
+function Round.tell(self: any, text: string, body: Body?)
+	if not self.ended and self._onTell then
+		self._onTell(text, body and body.player)
 	end
 end
 

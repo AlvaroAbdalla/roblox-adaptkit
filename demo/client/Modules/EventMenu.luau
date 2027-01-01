@@ -68,6 +68,21 @@ function EventMenu.start()
 		end)
 	end
 
+	local notices = 0
+	DemoRoutes.notPlayed:listen(function(reason)
+		notices += 1
+		local notice = notices
+		-- The reason for a broken event is long, and is in the Output window too.
+		toggle.Text = if #reason <= 30 then reason else "It broke. See the Output."
+		toggle.TextSize = 14
+		task.delay(3, function()
+			if notices == notice then
+				toggle.Text = "Events"
+				toggle.TextSize = 18
+			end
+		end)
+	end)
+
 	-- There is no room for an open list next to the controls of a phone.
 	AdaptKit.Screen.observe(function(size)
 		list.Visible = size ~= "small"

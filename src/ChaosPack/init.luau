@@ -33,6 +33,7 @@ local ChaosPack = {}
 local function routes(): any
 	return Routes.new("ChaosPack", {
 		started = { from = "server", args = { "string", "string", "number" } },
+		told = { from = "server", args = { "string" } },
 		ended = { from = "server" },
 		voting = { from = "server", args = { "table", "number" } },
 		choose = { from = "client", args = { Routes.between(1, CHOICES) }, every = 0.2 },
@@ -71,6 +72,17 @@ local function loadEvents(options: Options, containers: { any }): { [string]: an
 		end
 	end
 	return events
+end
+
+-- Counts the players who are done loading.
+local function countPlaying(): number
+	local playing = 0
+	for _, player in env.service("Players"):GetPlayers() do
+		if env.isPlaying(player) then
+			playing += 1
+		end
+	end
+	return playing
 end
 
 local Chaos = {}
@@ -147,11 +159,22 @@ function Chaos.run(self: any, name: string): (boolean, string?)
 	if self._round then
 		return false, "another event is running"
 	end
+	local needed = event.players or 1
+	if needed > 1 and countPlaying() < needed then
+		return false, `it needs {needed} players`
+	end
 
 	local round = Round.new(name, {
 		seconds = event.seconds,
 		damage = self._settings.damage,
 		onPoints = self._settings.onPoints,
+		onTell = function(text, player)
+			if player then
+				self._routes.told:send(player, text)
+			else
+				self._routes.told:sendAll(text)
+			end
+		end,
 	})
 	self._round = round
 	self._last = name
@@ -197,13 +220,7 @@ end
 -- Picks up to `count` different events that suit the number of players, and
 -- leaves out the one that ran last if there are others.
 function Chaos._pick(self: any, count: number): { string }
-	local playing = 0
-	for _, player in env.service("Players"):GetPlayers() do
-		if env.isPlaying(player) then
-			playing += 1
-		end
-	end
-
+	local playing = countPlaying()
 	local names = {}
 	for _, name in self:names() do
 		if playing >= (self._events[name].players or 1) then

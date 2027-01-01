@@ -112,6 +112,29 @@ return function(test, expect)
 		expect.equal(#fakes.warnings, 1)
 	end)
 
+	test("tell reaches one player, or everyone", function(services)
+		local heard = {}
+		play(function(round)
+			services.ReplicatedStorage
+				:FindFirstChild("AdaptKitRoutes")
+				:FindFirstChild("ChaosPack")
+				:FindFirstChild("told").OnClientEvent
+				:Connect(function(text)
+					table.insert(heard, text)
+				end)
+			round:tell("Blue!")
+			round:tell("You have the bomb!", round:living()[1])
+			round:finish()
+			round:tell("Too late")
+		end)
+		expect.list(heard, { "Blue!", "You have the bomb!" })
+	end)
+
+	test("run says how many players an event needs", function()
+		addEvent("Tag", nil, { players = 3 })
+		expect.list({ ChaosPack.new():run("Tag") }, { false, "it needs 3 players" })
+	end)
+
 	test("the last thing done is undone first", function()
 		local log = {}
 		play(function(round)
