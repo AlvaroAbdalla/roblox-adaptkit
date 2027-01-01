@@ -99,6 +99,12 @@ return function(test, expect)
 		remote:FireServer(vector.create(0 / 0, 0, 0))
 		remote:FireServer(vector.create(0, math.huge, 0))
 		remote:FireServer({ Position = vector.create(0, 0, -math.huge), ClassName = "CFrame" })
+		-- Like a CFrame with a broken rotation, this is not even equal to itself.
+		remote:FireServer(setmetatable({}, {
+			__eq = function()
+				return false
+			end,
+		}))
 		expect.equal(count, 0)
 		remote:FireServer(vector.create(1, 2, 3))
 		expect.equal(count, 1)

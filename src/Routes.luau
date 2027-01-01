@@ -45,13 +45,16 @@ local Routes = {}
 -- Returns whether a number, or a part of a vector, is infinite or not a number.
 -- Exploiters send these because they pass comparisons the wrong way.
 local function isBroken(value: any): boolean
+	if value ~= value then
+		return true
+	end
 	local kind = env.typeof(value)
 	local amount = if kind == "CFrame" then value.Position else value
 	if kind == "number" or kind == "Vector2" or type(amount) == "vector" then
 		-- Infinity minus infinity is not a number either.
 		return amount - amount ~= amount - amount
 	end
-	return value ~= value
+	return false
 end
 
 -- Returns what is wrong with the arguments, or nil if they are fine.

@@ -113,21 +113,25 @@ return function(test, expect)
 	end)
 
 	test("tell reaches one player, or everyone", function(services)
+		fakes.spawnCharacter(fakes.player)
 		local heard = {}
+		local told
 		play(function(round)
-			services.ReplicatedStorage
+			told = services.ReplicatedStorage
 				:FindFirstChild("AdaptKitRoutes")
 				:FindFirstChild("ChaosPack")
-				:FindFirstChild("told").OnClientEvent
-				:Connect(function(text)
-					table.insert(heard, text)
-				end)
+				:FindFirstChild("told")
+			told.OnClientEvent:Connect(function(text)
+				table.insert(heard, text)
+			end)
 			round:tell("Blue!")
 			round:tell("You have the bomb!", round:living()[1])
 			round:finish()
 			round:tell("Too late")
 		end)
 		expect.list(heard, { "Blue!", "You have the bomb!" })
+		-- Only the second one was for a single player.
+		expect.list(told.Sent, { fakes.player })
 	end)
 
 	test("run says how many players an event needs", function()
@@ -323,6 +327,23 @@ return function(test, expect)
 		expect.list(state.results, { true })
 	end)
 
+	test("that also works if the slow one ends itself at once", function()
+		addEvent("Slow", function(round)
+			round:onEnd(function()
+				env.wait(1)
+			end)
+			round:finish()
+		end)
+		addEvent("Next")
+		local chaos = ChaosPack.new()
+		local state = fakes.run(function()
+			chaos:run("Slow")
+			return chaos:run("Next")
+		end)
+		fakes.advance(40)
+		expect.list(state.results, { true })
+	end)
+
 	test("a loop that ends its own round stops with it", function()
 		fakes.spawnCharacter(fakes.player)
 		local ticks = 0
@@ -337,6 +358,19 @@ return function(test, expect)
 		end)
 		fakes.advance(50)
 		expect.equal(ticks, 3)
+	end)
+
+	test("a loop that ends its round at once stops too", function()
+		local ticks = 0
+		play(function(round)
+			while true do
+				ticks += 1
+				round:finish()
+				env.wait(1)
+			end
+		end)
+		fakes.advance(50)
+		expect.equal(ticks, 1)
 	end)
 
 	test("someone who joins during an event can see what is going on", function()
