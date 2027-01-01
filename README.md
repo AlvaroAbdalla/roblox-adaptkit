@@ -54,7 +54,7 @@ return AdaptKit.Routes.new("Shop", {
 | [`Comfort`](docs/modules.md#comfort) | Respect reduced motion and background transparency settings | Client |
 | [`Quality`](docs/modules.md#quality) | Turn your own effects down when a device struggles | Client |
 | [`Work`](docs/modules.md#work) | Spread heavy work across frames | Client and server |
-| [`Calls`](docs/modules.md#calls) | Handle failures, slow replies and repeated calls, with one limit per player using `throttlePer` | Client and server |
+| [`Calls`](docs/modules.md#calls) | Handle failures, slow replies and repeated calls | Client and server |
 
 The [demo](demo) is a small game built this way.
 

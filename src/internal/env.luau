@@ -50,6 +50,11 @@ function env.random(): any
 	return Random.new()
 end
 
+-- A number from 0 up to but not including 1, for spreading waits out.
+function env.randomNumber(): number
+	return math.random()
+end
+
 function env.create(className: string, name: string, parent: any): any
 	local instance = Instance.new(className)
 	instance.Name = name

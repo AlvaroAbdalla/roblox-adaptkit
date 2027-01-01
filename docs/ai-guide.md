@@ -135,6 +135,7 @@ Calls.retry(() -> ...any, {
 	delay: number?, -- default 1
 	backoff: number?, -- default 2
 	maxDelay: number?, -- default 30
+	jitter: number?, -- 0 to 1, each wait moves by up to this much either way; default 0
 	shouldRetry: ((err, attempt: number) -> boolean?)?, -- false gives up
 }?) -> (ok: boolean, ...) -- yields
 Calls.timeout(seconds: number, () -> ...any) -> (ok: boolean, ...) -- yields
@@ -160,6 +161,7 @@ end
 - For `remote`, a TV remote, show the D-pad and its center button, and make everything reachable by selection. It has no thumbstick.
 - A `UIScale` goes inside the object it scales.
 - `Comfort.tweenInfo` makes the tween instant for players who asked for less motion. The tween still ends in the same place.
+- `jitter` goes from 0 to 1 and moves each retry wait by up to that much either way, such as 0.2 for 20%, so that many servers do not retry together. `maxDelay` still caps the wait after the variation.
 - `throttle` returns `true` if the call went through and `false` if it was dropped.
 - `throttlePer` returns `true` if the call went through and `false` if it was dropped. Its first argument is the key, such as the player. Each key has its own limit, and a key is forgotten once its time has passed.
 - Start `Quality` after loading, so that loading does not count as a slow device. It moves one level at a time, and waits longer before trying a level again that was too much.

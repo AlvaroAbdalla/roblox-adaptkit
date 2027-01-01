@@ -294,6 +294,10 @@ function fakes.reset()
 			end,
 		}
 	end
+	fakes.randomNumber = 0.5
+	env.randomNumber = function()
+		return fakes.randomNumber
+	end
 	env.create = fakes.create
 	env.isPlaying = function(player)
 		return player.Playing

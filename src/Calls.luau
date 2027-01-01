@@ -12,6 +12,8 @@ export type RetryOptions = {
 	backoff: number?,
 	-- The longest wait, in seconds. Default 30.
 	maxDelay: number?,
+	-- How much each wait varies, from 0 to 1. 0.2 is 20% either way. Default 0.
+	jitter: number?,
 	-- Return false to give up at once, for errors that will not go away.
 	shouldRetry: ((err: any, attempt: number) -> ...boolean?)?,
 }
@@ -23,15 +25,22 @@ local Calls = {}
 --
 -- A call that failed may still have taken effect, so only retry work that is
 -- safe to repeat. Saving a value is; adding to it or granting a purchase is not.
+--
+-- Jitter changes each wait by up to that fraction either way, from 0 to 1, so
+-- that many servers do not all retry at the same moment.
 function Calls.retry(callback: () -> ...any, options: RetryOptions?): (boolean, ...any)
 	local settings: RetryOptions = options or {}
 	local attempts = settings.attempts or 3
 	local backoff = settings.backoff or 2
 	local maxDelay = settings.maxDelay or 30
 	local delay = settings.delay or 1
+	local jitter = settings.jitter or 0
 
 	if attempts < 1 then
 		error("Calls.retry needs at least one attempt", 2)
+	end
+	if jitter < 0 or jitter > 1 then
+		error("Calls.retry jitter has to be between 0 and 1", 2)
 	end
 
 	local attempt = 1
@@ -47,7 +56,11 @@ function Calls.retry(callback: () -> ...any, options: RetryOptions?): (boolean, 
 			return false, results[2]
 		end
 
-		env.wait(math.min(delay, maxDelay))
+		local wait = delay
+		if jitter > 0 then
+			wait *= 1 + jitter * (2 * env.randomNumber() - 1)
+		end
+		env.wait(math.min(wait, maxDelay))
 		delay *= backoff
 		attempt += 1
 	end
