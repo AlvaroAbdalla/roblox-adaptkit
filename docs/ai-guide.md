@@ -26,7 +26,7 @@ If it is missing, ask the user to add it from https://github.com/AlvaroAbdalla/r
 | A big loop that does not freeze the game | `Work.spread` |
 | Distant things that update less often | `Work.interval` |
 | A web or data store call that may fail | `Calls.retry`, `Calls.timeout` |
-| A limit on how often something runs | `Calls.throttle`, `Calls.debounce` |
+| A limit on how often something runs | `Calls.throttle`, `Calls.throttlePer`, `Calls.debounce` |
 
 ## API
 
@@ -140,6 +140,7 @@ Calls.retry(() -> ...any, {
 }?) -> (ok: boolean, ...) -- yields
 Calls.timeout(seconds: number, () -> ...any) -> (ok: boolean, ...) -- yields
 Calls.throttle(seconds: number, callback) -> (...) -> ran: boolean
+Calls.throttlePer(seconds: number, callback) -> (key, ...) -> ran: boolean
 Calls.debounce(seconds: number, callback) -> ((...) -> (), cancel: () -> ())
 Calls.fallback(first, second, ...) -> (...) -> ...any
 ```
@@ -162,6 +163,7 @@ end
 - `Comfort.tweenInfo` makes the tween instant for players who asked for less motion. The tween still ends in the same place.
 - `jitter` goes from 0 to 1 and moves each retry wait by up to that much either way, such as 0.2 for 20%, so that many servers do not retry together. `maxDelay` still caps the wait after the variation.
 - `throttle` returns `true` if the call went through and `false` if it was dropped.
+- `throttlePer` returns `true` if the call went through and `false` if it was dropped. Its first argument is the key, such as the player. Each key has its own limit, and a key is forgotten once its time has passed.
 - Start `Quality` after loading, so that loading does not count as a slow device. It moves one level at a time, and waits longer before trying a level again that was too much.
 - `observe` calls back once straight away. Do not also set the first value yourself.
 - `Input.pick` and `Screen.pick` read the value once. Call them inside `observe` if the result has to change while playing.
@@ -169,7 +171,7 @@ end
 - `retry` and `timeout` return like `pcall`: check `ok` before using the value.
 - Never use `retry` for work that must not happen twice, such as granting a purchase or adding currency.
 - `timeout` stops waiting. It does not stop the work.
-- `throttle` has one limit for everyone. On the server, make one per player, as in [limit-remote](../recipes/limit-remote.server.luau).
+- `throttle` has one limit for everyone. For one limit per player, use `throttlePer` with the player as the key. [limit-remote](../recipes/limit-remote.server.luau) does the same with `throttle` by hand.
 - A client-side limit is not security. Check requests on the server.
 - Call `quality:start()` or nothing is measured. Keep `raiseAbove` under 60, because many screens stop there.
 - `quality:observe` is where effects change. Do not read `quality:get()` every frame.
