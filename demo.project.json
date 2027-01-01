@@ -1,0 +1,26 @@
+{
+	"name": "AdaptKitDemo",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"AdaptKit": {
+				"$path": "src"
+			},
+			"DemoRoutes": {
+				"$path": "demo/shared/DemoRoutes.luau"
+			}
+		},
+		"ServerScriptService": {
+			"Demo": {
+				"$path": "demo/server"
+			}
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"Demo": {
+					"$path": "demo/client"
+				}
+			}
+		}
+	}
+}
