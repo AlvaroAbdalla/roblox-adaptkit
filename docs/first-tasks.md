@@ -6,6 +6,21 @@ Each of these is small enough for one pull request. Comment on the matching issu
 
 - **Device report.** Try AdaptKit on a real phone, tablet, console, TV or VR headset. Report the device and what the [button prompt recipe](../recipes/button-prompt.client.luau) shows. So far it has only been tried on a PC and with Studio's device simulator.
 
+## Chaos Pack events
+
+An event is one small file. [Make your own](chaos-pack.md#make-your-own) explains how, and your own idea is as good as these:
+
+- **Hot potato.** One player holds a ticking bomb and passes it on by touch. Needs two players.
+- **Freeze tag.** Someone is it. Whoever they touch is frozen until a friend frees them.
+- **Tornado.** It wanders around and throws loose parts and players about.
+- **Strong wind.** Everyone is pushed the same way, and the wind turns.
+- **Ice floor.** Nobody can stop.
+- **Giant chickens.** They chase players. Build them from parts.
+- **Treasure hunt.** A chest hides somewhere, and a beam gets brighter the closer you are.
+- **Dance floor.** Glowing tiles, and points for standing on the right color. No flashing.
+- **Boulder run.** Huge rocks roll through the map.
+- **Bubbles.** Players float up in one until it pops.
+
 ## Recipes
 
 [How to share a recipe](../recipes/README.md#share-one) explains the format. Your own ideas are welcome too.

@@ -26,6 +26,68 @@ function env.service(name: string): any
 	return game:GetService(name)
 end
 
+function env.require(module): any
+	return (require :: any)(module)
+end
+
+function env.warn(message: string)
+	warn(message)
+end
+
+function env.typeof(value: any): string
+	return typeof(value)
+end
+
+function env.isServer(): boolean
+	return game:GetService("RunService"):IsServer()
+end
+
+function env.isStudio(): boolean
+	return game:GetService("RunService"):IsStudio()
+end
+
+function env.random(): any
+	return Random.new()
+end
+
+function env.create(className: string, name: string, parent: any): any
+	local instance = Instance.new(className)
+	instance.Name = name
+	instance.Parent = parent
+	return instance
+end
+
+function env.chaosEvents(): any
+	return script.Parent.Parent.ChaosPack.events
+end
+
+-- Whether the player has loaded in, rather than still waiting or watching an ad.
+function env.isPlaying(player: any): boolean
+	return player.Presence == Enum.PlayerPresence.Connected
+end
+
+-- Returns a place on the ground within `distance` of `position`, under the same
+-- roof if there is one. Falls back to the height of `position`.
+function env.groundNear(
+	position: Vector3,
+	distance: number,
+	random: Random,
+	ignore: { any }
+): Vector3
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+
+	local roof = workspace:Raycast(position, Vector3.yAxis * 40, params)
+	local height = if roof then roof.Distance - 1 else 40
+	local angle = random:NextNumber(0, 2 * math.pi)
+	-- The square root spreads the places evenly instead of crowding the middle.
+	local away = math.sqrt(random:NextNumber()) * distance
+	local top = position + Vector3.new(math.cos(angle) * away, height, math.sin(angle) * away)
+	local ground = workspace:Raycast(top, Vector3.yAxis * -300, params)
+	return if ground then ground.Position else Vector3.new(top.X, position.Y, top.Z)
+end
+
 function env.camera(): any
 	return workspace.CurrentCamera
 end

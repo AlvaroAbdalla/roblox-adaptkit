@@ -4,11 +4,13 @@ local fs = require("@lune/fs")
 local process = require("@lune/process")
 
 local CHECKS = {
-	{ "Format", "stylua", { "--check", "src", "tests", "lune", "recipes" } },
-	{ "Mistakes", "selene", { "src", "recipes" } },
+	{ "Format", "stylua", { "--check", "src", "demo", "tests", "lune", "recipes" } },
+	{ "Mistakes", "selene", { "src", "demo", "recipes" } },
 	{ "Tests", "lune", { "run", "test" } },
+	{ "Events", "lune", { "run", "events" } },
 	{ "Docs", "lune", { "run", "docs" } },
 	{ "Build", "rojo", { "build", "-o", "build/AdaptKit.rbxm" } },
+	{ "Demo", "rojo", { "build", "demo.project.json", "-o", "build/AdaptKitDemo.rbxl" } },
 }
 
 if not fs.isDir("build") then

@@ -24,6 +24,17 @@ for _, path in { "README.md", "docs/ai-guide.md" } do
 	end
 end
 
+local chaosDocs = fs.readFile("docs/chaos-pack.md")
+for name in string.gmatch(fs.readFile("src/ChaosPack/Round.luau"), "\nfunction Round%.(%a+)") do
+	if
+		name ~= "new"
+		and name ~= "finish"
+		and not string.find(chaosDocs, `\`round:{name}(`, 1, true)
+	then
+		table.insert(problems, `docs/chaos-pack.md does not mention round:{name}(...)`)
+	end
+end
+
 for _, file in fs.readDir("recipes") do
 	if file == "README.md" then
 		continue

@@ -47,16 +47,150 @@ end
 function fakes.object(properties)
 	local object = table.clone(properties)
 	local signals = {}
+	local attributes = {}
+	local children = {}
 	object.Destroying = fakes.signal()
 	function object:GetPropertyChangedSignal(name)
 		signals[name] = signals[name] or fakes.signal()
 		return signals[name]
+	end
+	function object:GetAttribute(name)
+		return attributes[name]
+	end
+	function object:SetAttribute(name, value)
+		if attributes[name] ~= value then
+			attributes[name] = value
+			object:GetAttributeChangedSignal(name):Fire()
+		end
+	end
+	function object:GetAttributeChangedSignal(name)
+		return object:GetPropertyChangedSignal(`@{name}`)
+	end
+	function object:FindFirstChildOfClass(className)
+		for _, child in children do
+			if child.ClassName == className then
+				return child
+			end
+		end
+		return nil
+	end
+	function object:IsDescendantOf(other)
+		local parent = object.Parent
+		while parent do
+			if parent == other then
+				return true
+			end
+			parent = parent.Parent
+		end
+		return false
+	end
+	function object:IsA(className)
+		return object.ClassName == className
+	end
+	function object:Add(child)
+		child.Parent = object
+		table.insert(children, child)
+		return child
+	end
+	function object:GetChildren()
+		return table.clone(children)
+	end
+	function object:FindFirstChild(name)
+		for _, child in children do
+			if child.Name == name then
+				return child
+			end
+		end
+		return nil
+	end
+	function object:WaitForChild(name)
+		return object:FindFirstChild(name)
+	end
+	function object:Destroy()
+		object.Destroyed = true
+		object.Destroying:Fire()
 	end
 	function object:Change(name, value)
 		object[name] = value
 		object:GetPropertyChangedSignal(name):Fire()
 	end
 	return object
+end
+
+-- A remote that passes messages straight to the other side.
+local function remote(className)
+	local object = fakes.object({ ClassName = className })
+	object.OnServerEvent = fakes.signal()
+	object.OnClientEvent = fakes.signal()
+	object.Sent = {}
+	function object:FireServer(...)
+		object.OnServerEvent:Fire(fakes.player, ...)
+	end
+	function object:FireClient(player, ...)
+		table.insert(object.Sent, player)
+		object.OnClientEvent:Fire(...)
+	end
+	function object:FireAllClients(...)
+		object.OnClientEvent:Fire(...)
+	end
+	function object:InvokeServer(...)
+		return object.OnServerInvoke(fakes.player, ...)
+	end
+	return object
+end
+
+function fakes.create(className, name, parent)
+	local object = if string.find(className, "Remote")
+		then remote(className)
+		else fakes.object({ ClassName = className })
+	object.Name = name
+	if parent then
+		parent:Add(object)
+	end
+	return object
+end
+
+-- Gives a player a character, as if they spawned.
+function fakes.spawnCharacter(player)
+	local character =
+		fakes.object({ ClassName = "Model", Name = player.Name, Scale = 1, Parent = {} })
+	function character:GetScale()
+		return character.Scale
+	end
+	function character:ScaleTo(scale)
+		character.Scale = scale
+	end
+	local humanoid =
+		fakes.object({ ClassName = "Humanoid", Name = "Humanoid", Health = 100, WalkSpeed = 16 })
+	function humanoid:TakeDamage(amount)
+		humanoid.Health -= amount
+	end
+	character:Add(humanoid)
+	character:Add(
+		fakes.object({ ClassName = "Part", Name = "HumanoidRootPart", Position = player.Name })
+	)
+	player.Character = character
+	player.CharacterAdded:Fire(character)
+	return character
+end
+
+function fakes.addPlayer(players, name)
+	local player = fakes.object({ ClassName = "Player", Name = name, Playing = true })
+	player.CharacterAdded = fakes.signal()
+	table.insert(players.List, player)
+	return player
+end
+
+function fakes.players()
+	local players = fakes.object({ ClassName = "Players" })
+	players.PlayerAdded = fakes.signal()
+	players.PlayerRemoving = fakes.signal()
+	players.List = {}
+	fakes.player = fakes.addPlayer(players, "Ana")
+	function players:GetPlayers()
+		return table.clone(players.List)
+	end
+	return players
 end
 
 -- Resets the clock and every service. Call at the start of each test.
@@ -75,6 +209,8 @@ function fakes.reset()
 			CurrentCamera = fakes.object({ ViewportSize = { X = 1920, Y = 1080 } }),
 		}),
 		RunService = { PreRender = fakes.signal() },
+		ReplicatedStorage = fakes.object({ Name = "ReplicatedStorage" }),
+		Players = fakes.players(),
 	}
 
 	env.clock = function()
@@ -100,6 +236,15 @@ function fakes.reset()
 		return timer
 	end
 	env.cancel = function(timer)
+		if type(timer) == "thread" then
+			for index = #timers, 1, -1 do
+				if timers[index].run == timer then
+					table.remove(timers, index)
+				end
+			end
+			coroutine.close(timer)
+			return
+		end
 		local position = table.find(timers, timer)
 		if position then
 			table.remove(timers, position)
@@ -117,6 +262,44 @@ function fakes.reset()
 	end
 	env.camera = function()
 		return services.Workspace.CurrentCamera
+	end
+	fakes.warnings = {}
+	fakes.side = "server"
+	env.warn = function(message)
+		table.insert(fakes.warnings, message)
+	end
+	env.typeof = function(value)
+		if type(value) == "table" and value.ClassName then
+			return "Instance"
+		end
+		return type(value)
+	end
+	env.isServer = function()
+		return fakes.side == "server"
+	end
+	env.isStudio = function()
+		return true
+	end
+	env.require = function(module)
+		return module.Load()
+	end
+	env.random = function()
+		return {
+			NextInteger = function(_, low)
+				return low
+			end,
+		}
+	end
+	env.create = fakes.create
+	env.isPlaying = function(player)
+		return player.Playing
+	end
+	env.groundNear = function(position)
+		return position
+	end
+	fakes.events = fakes.object({ ClassName = "Folder", Name = "events" })
+	env.chaosEvents = function()
+		return fakes.events
 	end
 	env.instantTween = function()
 		return { Time = 0 }
