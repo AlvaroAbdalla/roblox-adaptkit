@@ -229,4 +229,41 @@ return function(test, expect)
 		end)
 		expect.throws(call, "second")
 	end)
+
+	test("retry applies jitter within bounds and respects maxDelay", function()
+		local env = require("../src/internal/env")
+		local origRandomNumber = env.randomNumber
+		local waits = {}
+		local origWait = env.wait
+		env.wait = function(seconds)
+			table.insert(waits, seconds)
+			return origWait(seconds)
+		end
+
+		env.randomNumber = function(min, max)
+			return min
+		end
+		fakes.run(function()
+			Calls.retry(function()
+				error("down")
+			end, { attempts = 2, delay = 10, jitter = 0.2, maxDelay = 15 })
+		end)
+		fakes.advance(60)
+		expect.equal(waits[1], 8)
+
+		waits = {}
+		env.randomNumber = function(min, max)
+			return max
+		end
+		fakes.run(function()
+			Calls.retry(function()
+				error("down")
+			end, { attempts = 2, delay = 20, jitter = 0.2, maxDelay = 15 })
+		end)
+		fakes.advance(60)
+		expect.equal(waits[1], 15)
+
+		env.randomNumber = origRandomNumber
+		env.wait = origWait
+	end)
 end
