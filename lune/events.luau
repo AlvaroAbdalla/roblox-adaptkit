@@ -18,8 +18,24 @@ local environment = {
 			return {}
 		end,
 	},
-	PhysicalProperties = { new = function() end },
 }
+for _, name in
+	{
+		"OverlapParams",
+		"PhysicalProperties",
+		"Random",
+		"Ray",
+		"RaycastParams",
+		"Region3",
+		"TweenInfo",
+	}
+do
+	environment[name] = {
+		new = function()
+			return {}
+		end,
+	}
+end
 for _, name in
 	{
 		"BrickColor",
@@ -56,7 +72,7 @@ for _, file in fs.readDir(FOLDER) do
 		return luau.load(fs.readFile(path), { debugName = path, environment = environment })()
 	end)
 	if not ok then
-		report(`does not load. Use the game only inside run. {event}`)
+		report(`does not load. Outside run, only make values such as colors and sizes. {event}`)
 		continue
 	end
 

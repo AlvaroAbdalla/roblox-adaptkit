@@ -21,9 +21,14 @@ function Party.start()
 		return events
 	end)
 
-	DemoRoutes.playEvent:handle(function(_, name)
-		if table.find(chaos:names(), name) then
-			chaos:run(name)
+	DemoRoutes.playEvent:handle(function(player, name)
+		if not table.find(chaos:names(), name) then
+			return
+		end
+		local ok, reason = chaos:run(name)
+		-- Someone may have left while the event ran.
+		if not ok and player.Parent then
+			DemoRoutes.notPlayed:send(player, reason)
 		end
 	end)
 

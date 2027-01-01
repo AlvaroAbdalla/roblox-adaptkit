@@ -1,6 +1,6 @@
 ---
 name: Something is wrong
-about: A function does not do what the README says
+about: A function does not do what the docs say
 labels: bug
 ---
 
