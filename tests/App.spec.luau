@@ -40,6 +40,16 @@ return function(test, expect)
 		end, "waiting for each other: B -> C -> B")
 	end)
 
+	test("order leaves modules out of the circle that are not in it", function()
+		expect.throws(function()
+			App.order({
+				{ name = "A", after = { "B", "C" } },
+				{ name = "B" },
+				{ name = "C", after = { "A" } },
+			})
+		end, "waiting for each other: A -> C -> A")
+	end)
+
 	test("order explains a missing name and a double one", function()
 		expect.throws(function()
 			App.order({ { name = "Shop", after = { "PlayerDta" } }, { name = "PlayerData" } })

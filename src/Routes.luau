@@ -46,7 +46,7 @@ local Routes = {}
 local function findProblem(checks: { Check }, ...: any): string?
 	local count = select("#", ...)
 	if count > #checks then
-		return `expected {#checks} arguments, got {count}`
+		return `expected at most {#checks} arguments, got {count}`
 	end
 
 	for index, check in checks do

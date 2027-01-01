@@ -95,14 +95,33 @@ return function(test, expect)
 
 	test("an event that fails is undone and reported", function(services)
 		services.Workspace.Gravity = 196
-		local ok, reason = play(function(round)
-			round:set(services.Workspace, "Gravity", 50)
-			error("oops")
-		end)
+		local ok, reason = play(
+			function(round)
+				round:set(services.Workspace, "Gravity", 50)
+				error("oops")
+			end,
+			nil,
+			function()
+				-- At once, not when its time would have been up.
+				expect.equal(services.Workspace.Gravity, 196)
+			end
+		)
 		expect.equal(ok, false)
 		expect.equal(string.find(reason, "oops", 1, true) ~= nil, true)
 		expect.equal(services.Workspace.Gravity, 196)
 		expect.equal(#fakes.warnings, 1)
+	end)
+
+	test("the last thing done is undone first", function()
+		local log = {}
+		play(function(round)
+			for index = 1, 3 do
+				round:onEnd(function()
+					table.insert(log, index)
+				end)
+			end
+		end)
+		expect.list(log, { 3, 2, 1 })
 	end)
 
 	test("one thing that cannot be undone does not stop the rest", function(services)
@@ -269,6 +288,16 @@ return function(test, expect)
 		fakes.advance(60)
 		expect.list(log, { "A", "B", "A" })
 		expect.equal(state.results[1], true)
+	end)
+
+	test("start repeats an event if it is the only one", function()
+		local count = 0
+		addEvent("Only", function()
+			count += 1
+		end)
+		ChaosPack.new({ every = 5 }):start()
+		fakes.advance(40)
+		expect.equal(count, 3)
 	end)
 
 	test("start waits while nobody is playing, and for enough players", function(services)

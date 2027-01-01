@@ -100,9 +100,8 @@ function ChaosPack.new(options: Options?): any
 	}, Chaos)
 
 	chaos._routes.choose:handle(function(player, choice)
-		-- Floors it, because 1.5 is between 1 and 3 but is not a choice.
 		if chaos._ballot then
-			chaos._ballot[player] = math.floor(choice)
+			chaos._ballot[player] = choice
 		end
 	end)
 	return chaos
@@ -204,9 +203,6 @@ function Chaos._pick(self: any, count: number): { string }
 			playing += 1
 		end
 	end
-	if playing == 0 then
-		return {}
-	end
 
 	local names = {}
 	for _, name in self:names() do
@@ -241,6 +237,7 @@ function Chaos._decide(self: any, names: { string }, seconds: number): string
 
 	local counts = table.create(#names, 0)
 	for _, choice in ballot do
+		-- There can be fewer choices than cards, and 1.5 is not a choice either.
 		if counts[choice] then
 			counts[choice] += 1
 		end

@@ -45,7 +45,13 @@ for _, file in fs.readDir("tests") do
 		local spec = (require)(`../tests/{name}.spec`)
 		spec(function(description, callback)
 			local services = fakes.reset()
-			local ok, err = xpcall(callback, debug.traceback, services)
+			-- In its own thread, because a test that waits by mistake would otherwise
+			-- end the whole run without a word.
+			local ok, err =
+				false, "the test stopped halfway. Use fakes.run for functions that wait."
+			coroutine.wrap(function()
+				ok, err = xpcall(callback, debug.traceback, services)
+			end)()
 			if ok then
 				passed += 1
 			else
